@@ -2,45 +2,94 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#e9ecee" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#12141c" media="(prefers-color-scheme: dark)">
 <title>Daniel McIntosh</title>
 <meta name="description" content="Daniel McIntosh, FNP-C. Personal site, coming soon.">
 <style>
-  :root { --ink: #1d2329; --muted: #6b7680; --line: #e3e6e9; --bg: #fbfbfa; }
+  :root { color-scheme: light dark; --ground: #e9ecee; --ink: #1a1c26; --muted: #565c69; --line: #c9cfd4; }
   @media (prefers-color-scheme: dark) {
-    :root { --ink: #e9ecef; --muted: #98a2ab; --line: #2c3238; --bg: #15191d; }
+    :root { --ground: #12141c; --ink: #e2dfd8; --muted: #9a9ba4; --line: #2b2e3a; }
   }
   * { box-sizing: border-box; margin: 0; }
-  html, body { height: 100%; }
+  html { background: var(--ground); -webkit-text-size-adjust: 100%; }
   body {
-    background: var(--bg); color: var(--ink);
-    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
-    display: flex; align-items: center; justify-content: center; padding: 2rem;
+    min-height: 100vh; min-height: 100dvh; color: var(--ink);
+    font: 1.0625rem/1.55 ui-rounded, "Avenir Next", "Segoe UI", system-ui, sans-serif;
+    display: flex; flex-direction: column; gap: clamp(3rem, 9vh, 6rem);
+    max-width: 60rem; margin: 0 auto;
+    padding: clamp(2.5rem, 10vh, 6.5rem) max(1.25rem, env(safe-area-inset-right)) 2rem max(1.25rem, env(safe-area-inset-left));
   }
-  main { max-width: 32rem; width: 100%; }
-  h1 { font-size: clamp(2rem, 6vw, 2.75rem); font-weight: 650; letter-spacing: -0.02em; }
-  .role { margin-top: .5rem; font-size: 1.1rem; color: var(--muted); }
-  hr { border: 0; border-top: 1px solid var(--line); margin: 1.75rem 0; }
-  p { line-height: 1.6; }
-  h2 { margin-top: 2rem; font-size: 1.1rem; font-weight: 650; }
-  .links { list-style: none; padding: 0; }
-  .links li { margin-top: .75rem; }
-  .links a { color: inherit; font-weight: 600; text-underline-offset: .2em; }
-  .links span { display: block; margin-top: .15rem; line-height: 1.5; color: var(--muted); }
-  .note { margin-top: 2.5rem; font-size: .8rem; color: var(--muted); }
+  h1 { font-size: clamp(2.6rem, 9vw, 5rem); font-weight: 600; line-height: 1; letter-spacing: -.035em; text-wrap: balance; }
+  .role { margin-top: 1rem; font-size: 1.25rem; line-height: 1.4; }
+  .intro { margin-top: .5rem; max-width: 34rem; color: var(--muted); text-wrap: pretty; }
+
+  /* One <section> per topic. Copy this block to add another. */
+  main { display: grid; gap: 3rem; }
+  section { display: grid; gap: 1rem; border-top: 1px solid var(--line); padding-top: 1.25rem; }
+  h2 { font-size: 1.25rem; font-weight: 600; line-height: 1.4; }
+  @media (min-width: 48rem) { section { grid-template-columns: 9rem 1fr; } }
+
+  /* Power Trio: a dark window onto the app's own moving score */
+  .trio {
+    display: block; overflow: hidden; border-radius: 1.25rem;
+    background: #0b0c13; color: #dcd8d0; text-decoration: none;
+    box-shadow: 0 0 0 1px #ffffff14;
+  }
+  .trio:focus-visible { outline: 3px solid var(--ink); outline-offset: 4px; }
+  .score { display: block; margin-top: 1rem; max-width: none; animation: drift 160s linear infinite; }
+  @keyframes drift { to { transform: translateX(-1600px); } }
+  .words { display: block; padding: 1.25rem 1.5rem 1.5rem; }
+  .name { display: block; font-size: 1.75rem; font-weight: 600; line-height: 1.2; letter-spacing: -.015em; }
+  .about { display: block; margin-top: .4rem; max-width: 32rem; color: #a9a7ab; text-wrap: pretty; }
+  .trio:hover .name { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: .2em; }
+  @media (prefers-reduced-motion: reduce) { .score { animation: none; } }
+
+  footer { margin-top: auto; max-width: 40rem; font-size: .875rem; color: var(--muted); text-wrap: pretty; }
 </style>
 </head>
 <body>
-<main>
+<header>
   <h1>Daniel McIntosh</h1>
   <p class="role">Family nurse practitioner, FNP-C</p>
-  <hr>
-  <p>A personal site is on the way, with things I've built and where to find me online.</p>
-  <h2>Music</h2>
-  <ul class="links">
-    <li><a href="/power-trio/">Power Trio</a><span>Endless generated music for focus, played on recorded acoustic instruments and everyday objects.</span></li>
-  </ul>
-  <p class="note">This is a personal site. It isn't affiliated with any employer and can't answer medical questions.</p>
+  <p class="intro">A personal site is on the way, with things I've built and where to find me online.</p>
+</header>
+<main>
+  <section aria-labelledby="music">
+    <h2 id="music">Music</h2>
+    <a class="trio" href="/power-trio/">
+      <svg class="score" viewBox="0 0 3200 210" width="3200" height="210" aria-hidden="true" focusable="false">
+        <defs>
+          <radialGradient id="d0"><stop stop-color="#7fb0e8"/><stop offset=".75" stop-color="#7fb0e8" stop-opacity=".85"/><stop offset="1" stop-color="#7fb0e8" stop-opacity="0"/></radialGradient>
+          <radialGradient id="d1"><stop stop-color="#f0c27a"/><stop offset=".75" stop-color="#f0c27a" stop-opacity=".85"/><stop offset="1" stop-color="#f0c27a" stop-opacity="0"/></radialGradient>
+          <radialGradient id="d2"><stop stop-color="#a8e8c8"/><stop offset=".75" stop-color="#a8e8c8" stop-opacity=".85"/><stop offset="1" stop-color="#a8e8c8" stop-opacity="0"/></radialGradient>
+          <radialGradient id="d3"><stop stop-color="#e5718f"/><stop offset=".75" stop-color="#e5718f" stop-opacity=".85"/><stop offset="1" stop-color="#e5718f" stop-opacity="0"/></radialGradient>
+          <radialGradient id="d4"><stop stop-color="#7d6cf0"/><stop offset=".75" stop-color="#7d6cf0" stop-opacity=".85"/><stop offset="1" stop-color="#7d6cf0" stop-opacity="0"/></radialGradient>
+        </defs>
+        <g id="phrase">
+        <g fill="url(#d0)">
+          <circle cx="25" cy="36" r="6.9"/><circle cx="100" cy="25" r="6.0"/><circle cx="175" cy="38" r="6.7"/><circle cx="300" cy="33" r="6.7"/><circle cx="500" cy="23" r="6.1"/><circle cx="575" cy="42" r="4.9"/><circle cx="700" cy="31" r="6.4"/><circle cx="825" cy="32" r="6.3"/><circle cx="900" cy="23" r="4.9"/><circle cx="975" cy="38" r="6.2"/><circle cx="1100" cy="31" r="5.9"/><circle cx="1225" cy="36" r="5.4"/><circle cx="1300" cy="23" r="6.4"/><circle cx="1375" cy="40" r="5.8"/><circle cx="1500" cy="29" r="6.5"/>
+        </g>
+        <g fill="url(#d1)">
+          <circle cx="25" cy="70" r="7.0"/><circle cx="100" cy="64" r="6.7"/><circle cx="175" cy="84" r="5.8"/><circle cx="425" cy="70" r="6.2"/><circle cx="475" cy="80" r="6.7"/><circle cx="500" cy="66" r="5.8"/><circle cx="575" cy="86" r="6.4"/><circle cx="825" cy="72" r="7.7"/><circle cx="900" cy="64" r="5.6"/><circle cx="975" cy="84" r="6.1"/><circle cx="1025" cy="74" r="7.0"/><circle cx="1225" cy="70" r="6.8"/><circle cx="1275" cy="80" r="6.8"/><circle cx="1300" cy="66" r="8.0"/><circle cx="1375" cy="86" r="6.5"/><circle cx="1425" cy="72" r="6.1"/>
+        </g>
+        <g fill="url(#d2)">
+          <circle cx="25" cy="110" r="5.3"/><circle cx="125" cy="111" r="4.9"/><circle cx="250" cy="117" r="4.8"/><circle cx="425" cy="110" r="4.5"/><circle cx="450" cy="101" r="5.2"/><circle cx="550" cy="108" r="4.3"/><circle cx="650" cy="119" r="4.3"/><circle cx="725" cy="105" r="4.5"/><circle cx="825" cy="110" r="5.3"/><circle cx="850" cy="103" r="5.9"/><circle cx="925" cy="115" r="4.2"/><circle cx="1125" cy="103" r="4.5"/><circle cx="1225" cy="108" r="4.8"/><circle cx="1250" cy="101" r="4.6"/><circle cx="1325" cy="115" r="6.0"/><circle cx="1450" cy="119" r="5.7"/><circle cx="1525" cy="103" r="4.4"/>
+        </g>
+        <g fill="url(#d3)">
+          <circle cx="75" cy="144" r="6.5"/><circle cx="200" cy="134" r="7.2"/><circle cx="475" cy="144" r="8.2"/><circle cx="675" cy="149" r="9.5"/><circle cx="875" cy="144" r="8.1"/><circle cx="1000" cy="136" r="6.5"/><circle cx="1275" cy="144" r="7.4"/><circle cx="1475" cy="147" r="7.9"/>
+        </g>
+        <g fill="url(#d4)">
+          <circle cx="25" cy="182" r="10.3"/><circle cx="425" cy="182" r="13.1"/><circle cx="625" cy="176" r="13.1"/><circle cx="1025" cy="174" r="11.3"/><circle cx="1225" cy="180" r="13.8"/><circle cx="1425" cy="172" r="13.7"/>
+        </g>
+        </g>
+        <use href="#phrase" x="1600"/>
+      </svg>
+      <span class="words"><span class="name">Power Trio</span> <span class="about">Endless generated music for focus, played on recorded acoustic instruments and everyday objects.</span></span>
+    </a>
+  </section>
 </main>
+<footer>This is a personal site. It isn't affiliated with any employer and can't answer medical questions.</footer>
 </body>
 </html>
