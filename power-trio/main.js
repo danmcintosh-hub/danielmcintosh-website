@@ -1,7 +1,9 @@
 import { Composer } from './composer.js'
 import { Player, openBank } from './player.js'
 
-const AHEAD = 4 // seconds of music lined up in advance, so a busy or hidden page doesn't stumble
+const AHEAD = 4 // seconds of music worked out in advance, for the picture and for a hidden page
+const LEAD = { near: 1.5, slip: 0.6, times: 3, careful: 60 } // but the notes are handed to the browser only this many seconds before they sound while the page is in view, since every note it holds costs it work; a hidden page, whose timer runs slow, gets them all at once. If the timer comes this late (seconds) while in view, the phone was held up: for the next minute the notes are handed over earlier, by this many times the hold-up
+const PACE = { full: 0.03, slow: 0.062, behind: 60, heavy: 12, waits: [30, 60, 120, 240, 480], settled: 60 } // the picture: seconds between drawings, usually and when the phone is falling behind; it is behind when the browser offers to draw this seldom (thousandths of a second apart) or one drawing takes this long; and how long it then draws slowly before trying full speed again, longer each time it has to go back
 // Every instrument has a band and a colour of its own. These are where the colours start from: they drift all the time (see DRIFT).
 const COLOURS = { tape: '#e5718f', drum: '#d0694a', tap: '#cfc8bd', bass: '#7d6cf0', cello: '#4fc4b4', piano: '#f0c27a', marimba: '#f0976a', fluteshort: '#eab0d0', clarinetshort: '#d9a0e6', hornshort: '#e6b890', zither: '#e8a0a0', psaltery: '#a8e8c8', breath: '#7fb0e8', harp: '#9fd6a8', kalimba: '#c6dc62', vibes: '#f2e58c', bowed: '#b795f2', clink: '#bfe6f2' }
 const DRIFT = { minutes: 15, arc: 170, every: 0.25, ground: [0.19, 0.042], apart: 150 } // minutes for the palette to go once round the colour wheel; how much of the wheel it covers at any moment, in degrees; seconds between one colour being redrawn and the next; and how light and how strong the dark background is, and how far round the wheel from the middle of the palette
@@ -10,7 +12,7 @@ const $ = id => document.getElementById(id)
 const Ctx = window.AudioContext || window.webkitAudioContext
 if (navigator.audioSession) navigator.audioSession.type = 'playback' // iPad: treat this as music, not as a page's sound effect
 
-let ctx, bank, wanted = '', coming = [], player, composer, seed, from = 0, waiting, offset = 0, playing = false, timer
+let ctx, bank, wanted = '', coming = [], player, composer, seed, from = 0, waiting, offset = 0, playing = false, timer, filled = 0, careful = 0, slipped = 0
 const newSeed = () => 1000 + Math.floor(Math.random() * 9000)
 
 let label = '', notice = '' // at the bottom: the piece and how far into its music we are, or a message in its place
@@ -35,21 +37,24 @@ function tend() { // fetch what the piece needs next, let go of what it has fini
   if (key === wanted) return
   wanted = key; bank.keep([...needs, ...coming]); bank.need(needs).catch(() => setTimeout(() => { if (wanted === key) wanted = '' }, 20000)) // if a fetch fails, the music goes on without it and it is tried again
 }
+const lead = () => document.hidden ? AHEAD : performance.now() < careful ? Math.min(AHEAD, Math.max(LEAD.near, LEAD.times * slipped)) : LEAD.near
 function fill() {
   if (!playing) return
+  const wall = performance.now(), gap = (wall - filled) / 1000; if (filled && !document.hidden && gap > LEAD.slip) { slipped = wall < careful ? Math.max(slipped, gap) : gap; careful = wall + LEAD.careful * 1000 } filled = wall
   tend()
   if (document.hidden) tidy(ctx.currentTime) // a hidden page isn't drawn, so tidy here too
   if (offset + composer.time < ctx.currentTime) offset = ctx.currentTime + 0.1 - composer.time // after a hold-up, carry on from here
   while (offset + composer.time < ctx.currentTime + AHEAD) {
     const step = composer.next()
     for (const t of step.tapes ?? []) player.tape(t).catch(() => {}) // a loop of tape is recorded now, to be heard from the next phrase
-    for (const e of step.ends ?? []) { const at = offset + e.at; player.end(e, at); for (const x of notes) if (x.loop === e.loop && x.hold && x.at < at && x.at + x.hold > at) x.hold = at - x.at + e.secs }
-    for (const n of step.notes) { const at = offset + n.at; player.play(n, at); write(n, at) }
+    for (const e of step.ends ?? []) { const at = offset + e.at; player.book(e, at, true); for (const x of notes) if (x.loop === e.loop && x.hold && x.at < at && x.at + x.hold > at) x.hold = at - x.at + e.secs }
+    for (const n of step.notes) { const at = offset + n.at; player.book(n, at); write(n, at) }
   }
+  player.hand(ctx.currentTime + lead(), ctx.currentTime)
 }
 async function play() {
   await ctx.resume(); if (!composer) begin(seed, from, waiting)
-  playing = true; fill(); clearInterval(timer); timer = setInterval(fill, 250); show(); wake()
+  playing = true; filled = 0; apart = 16; fill(); clearInterval(timer); timer = setInterval(fill, 250); show(); wake()
 }
 async function pause() { playing = false; clearInterval(timer); show(); wake(); await ctx.suspend() }
 function show() {
@@ -75,6 +80,7 @@ const SCORE = { ahead: 3.5, across: 17.5, narrow: 10, fastest: 75, glide: 1.6, l
 const ALWAYS = ['perc', 'bass', 'cello', 'bowed'], SHARE = { perc: 1.1, bass: 0.7, bowed: 0.8, breath: 0.8 } // bands every piece has; how tall some are, against 1
 const view = $('view'), g = view.getContext('2d'), still = matchMedia('(prefers-reduced-motion: reduce)'), blurs = {}
 let notes = [], bands = new Map(), old = [], width = 0, height = 0, floor = 0, drawn = 0, clock = 0, speed = 1, line = 0
+let pace = PACE.full, offered = 0, apart = 16, cost = 0, slowTill = 0, fullSince = 0, goes = 0 // how often the picture is drawn, and what that is judged by
 // Colours by lightness, strength and hue (OKLCH), in which turning the hue keeps a colour as light as it was.
 function fromHex(hex) {
   const [r, g, b] = [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16) / 255).map(v => v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4)
@@ -144,9 +150,17 @@ function paint(list, now, calm, share) {
     if (n.hold && age > 0 && over < 0.5) blob(n.colour, Math.min(line, x + long), y, r * 1.5, 0.6 * loud * (over < 0 ? Math.min(1, age / 0.4) : 1 - over * 2)) // a held note glows where it meets the line
   }
 }
+function steady(wall) { // a phone that is falling behind gets about 15 pictures a second, which leaves more of it for the sound
+  if (pace === PACE.full) {
+    if (playing && (apart > PACE.behind || cost > PACE.heavy)) { if (wall - fullSince < 10000) goes = Math.min(goes + 1, PACE.waits.length - 1); pace = PACE.slow; slowTill = wall + PACE.waits[goes] * 1000 }
+    else if (wall - fullSince > PACE.settled * 1000) goes = 0
+  } else if (wall > slowTill) { pace = PACE.full; fullSince = wall; apart = 16; cost = 0 }
+}
 function draw() {
-  requestAnimationFrame(draw); const wall = performance.now(), gone = Math.min(1, (wall - drawn) / 1000); if (gone < 0.03) return // 30 pictures a second at most: plenty for slow light, and less work
-  drawn = wall; name(); drift(wall)
+  requestAnimationFrame(draw); const wall = performance.now(), gone = Math.min(1, (wall - drawn) / 1000), since = wall - offered; offered = wall
+  if (playing && pace === PACE.full) apart += (Math.min(since, 100) - apart) * 0.05 // how far apart the browser's offers to draw come, smoothed; one long wait counts for little, so only a phone that stays slow is called behind. Judged only while playing at full speed: some browsers offer less often when less is changing
+  if (gone < pace) return // 30 pictures a second at most: plenty for slow light, and less work
+  drawn = wall; name(); drift(wall); steady(wall)
   const w = innerWidth, h = innerHeight, dpr = Math.min(1.5, devicePixelRatio || 1)
   if (w !== width || h !== height || view.width !== Math.round(w * dpr)) {
     width = w; height = h; view.width = Math.round(w * dpr); view.height = Math.round(h * dpr); speed = Math.min(SCORE.fastest, w / (SCORE.narrow + (SCORE.across - SCORE.narrow) * between((w - 430) / 570))); line = w - SCORE.ahead * speed
@@ -161,7 +175,7 @@ function draw() {
   const calm = still.matches
   if (!calm && document.body.classList.contains('begun')) { const l = g.createLinearGradient(0, 10, 0, floor); l.addColorStop(0, '#dcd8d000'); l.addColorStop(0.12, '#dcd8d026'); l.addColorStop(0.88, '#dcd8d026'); l.addColorStop(1, '#dcd8d000'); g.globalAlpha = 1; g.fillStyle = l; g.fillRect(line - 0.75, 10, 1.5, floor - 10) }
   old = old.filter(o => { paint(o.notes, clock, calm, o.left); return (o.left -= gone / 1.2) > 0 }); paint(notes, clock, calm, 1)
-  g.globalAlpha = 1
+  g.globalAlpha = 1; cost += (performance.now() - wall - cost) * 0.1
 }
 
 $('play').onclick = () => playing ? pause() : play()
@@ -172,7 +186,7 @@ async function go(s, minute = 0, start = true) { // the piece playing carries on
 }
 $('fresh').onclick = () => go(newSeed())
 addEventListener('hashchange', () => { const a = asked(); if (a.seed && (a.seed !== seed || a.from !== from)) go(a.seed, a.from, playing) }) // a piece and minute typed into the address
-document.addEventListener('visibilitychange', () => { if (!document.hidden && playing && ctx.state !== 'running') ctx.resume() })
+document.addEventListener('visibilitychange', () => { filled = 0; if (document.hidden) fill(); else if (playing && ctx.state !== 'running') ctx.resume() }) // as the page is hidden, hand over everything worked out so far, before its timer slows
 if ('mediaSession' in navigator) { navigator.mediaSession.setActionHandler('play', play); navigator.mediaSession.setActionHandler('pause', pause); if (window.MediaMetadata) navigator.mediaSession.metadata = new MediaMetadata({ title: 'Power Trio' }) }
 
 ctx = new Ctx({ latencyHint: 'playback' }); { const a = asked(); seed = a.seed || newSeed(); from = a.seed ? a.from : 0 } draw()
@@ -180,4 +194,4 @@ try {
   bank = await openBank(ctx); waiting = ahead(seed, from); await bank.need(waiting.needs(), p => { $('play').textContent = Math.round(p * 100) + '%' })
   $('play').disabled = $('fresh').disabled = false; show()
 } catch (e) { $('play').textContent = 'Reload'; $('play').disabled = false; $('play').onclick = () => location.reload(); notice = 'The recordings did not load.' }
-window.listening = { get state() { return { playing, ctx: ctx.state, time: composer?.time, now: ctx.currentTime, offset, live: player?.live.size, missed: player?.missed, held: bank?.held(), needs: composer?.needs(), tapes: composer?.tapes.map(L => ({ id: L.id, mode: L.mode, rate: L.rate, ready: !!player?.loops.get(L.id)?.buffer })) } } }
+window.listening = { get state() { return { playing, ctx: ctx.state, time: composer?.time, now: ctx.currentTime, offset, live: player?.live.size, missed: player?.missed, late: player?.late, waiting: player?.queue.length, filters: player?.tones.size, lead: lead(), pictures: Math.round(1 / pace), apart: Math.round(apart), cost: +cost.toFixed(1), held: bank?.held(), needs: composer?.needs(), tapes: composer?.tapes.map(L => ({ id: L.id, mode: L.mode, rate: L.rate, ready: !!player?.loops.get(L.id)?.buffer })) } } }

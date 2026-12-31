@@ -49,6 +49,7 @@ export const TAPE = { // the tape machine
   upFrom: 0.3, slowTo: 0.06,       // the share of full speed a tape starts up from, and slows to as it stops
   keep: 4,                         // how many loops are kept
 }
+export const TONE = { step: 1.12, keep: 2 } // brightness goes in steps this far apart (1.12: an eighth brighter each), so that notes can share a filter, which the ear can't tell; and the seconds a filter is kept after its last note
 const HITS = { conga: /Conga_HitN/, congaMute: /Conga_HitFM/, quinto: /Quinto_HitN/, bongoHigh: /BongoH_Hit1/, bongoLow: /BongoL_Hit1/, bongoMute: /Bongo._HitMuted/, slit0: /slitdrum0/, slit1: /slitdrum1/, slit2: /slitdrum2/, slit3: /slitdrum3/,
   kick: /BDrumNew_hit_v[35]/, kickHard: /BDrumNew_hit_v7/, slap: /Cajon_hit1_f/, slap2: /Cajon_hit2_f/, snare: /HDrumS_Hit_v/, rim: /wood_click_ff?[_.]/, shakeSlap: /Shaker_Slap/, guiroHit: /Guiro_Hit/, tsk: /Cabasa1_Hit/, low: /HDrumL_Hit_v2/, tap: /HDrumS_HitMuted_v2/, shakeDown: /Shaker(Low|High)Faster_Down/, shakeUp: /Shaker(Low|High)Faster_Up/, wood: /wood_click_(pp|mp)/, log: /LogDrum.._MedM_v1/, scrape: /Guiro_(Fast|Med)/, rub: /Cabasa1_Rub/, box: /Cajon_hit3_(p|mp)/ }
 export const HIT_VOLUME = { conga: 1.55, congaMute: 1.2, quinto: 1.3, bongoHigh: 1.05, bongoLow: 1.2, bongoMute: 0.9, slit0: 1.15, slit1: 1.15, slit2: 1.15, slit3: 1.15,
@@ -99,7 +100,7 @@ function backwards(ctx, b) { // the same recording, end first
 
 export class Player {
   constructor(ctx, samples, { bare = false } = {}) { // bare: no room and nothing to hold the peaks down, for recording a loop of tape
-    this.ctx = ctx; this.samples = samples; this.last = {}; this.takes = new Map(); this.live = new Set(); this.missed = 0; this.loops = new Map()
+    this.ctx = ctx; this.samples = samples; this.last = {}; this.takes = new Map(); this.live = new Set(); this.missed = 0; this.loops = new Map(); this.queue = []; this.late = 0; this.tones = new Map()
     this.out = ctx.createGain(); this.out.gain.value = 0.95
     if (bare) { this.out.gain.value = 1; this.out.connect(ctx.destination) } else {
       const limit = ctx.createDynamicsCompressor(); limit.threshold.value = -10; limit.knee.value = 8; limit.ratio.value = 8; limit.attack.value = 0.004; limit.release.value = 0.25
@@ -124,6 +125,14 @@ export class Player {
   spot(voice, x) { // a place from left to right, in steps of a tenth; made when first wanted and then shared, which is lighter than one for every note
     const s = this.strips[voice], k = Math.round(10 * x); if (s.spots[k]) return s.spots[k]
     const p = this.ctx.createStereoPanner(); p.pan.value = k / 10; p.connect(s.in); return s.spots[k] = p
+  }
+  tone(voice, x, hz) { // the filter that sets how bright a note is, on its way to its place. Notes of one instrument in one place, and as good as equally bright, share one
+    const rung = Math.round(Math.log(hz) / Math.log(TONE.step)), k = voice + ' ' + Math.round(10 * x) + ' ' + rung; let f = this.tones.get(k)
+    if (!f) { f = this.ctx.createBiquadFilter(); f.type = 'lowpass'; f.Q.value = 0.3; f.frequency.value = TONE.step ** rung; f.connect(this.spot(voice, x)); f.notes = 0; this.tones.set(k, f) }
+    f.notes++; return f
+  }
+  tidy(now) { // a filter left standing costs the browser work even when nothing passes through it, so one that no note has needed for a while is taken away
+    for (const [k, f] of this.tones) if (!f.notes && now - f.free > TONE.keep) { f.disconnect(); this.tones.delete(k) }
   }
   makeRoom(secs) { // a soft hall: noise dying away, losing its brightness first
     const rate = this.ctx.sampleRate, n = Math.floor(secs * rate), b = this.ctx.createBuffer(2, n, rate); let sum = 0
@@ -183,7 +192,20 @@ export class Player {
       r.amp.gain.linearRampToValueAtTime(0, when + e.secs); r.src.stop(when + e.secs + 0.02); r.end = when + e.secs
     }
   }
-  close() { this.stopped = true; for (const L of this.loops.values()) try { L.osc?.stop() } catch {} }
+  close() { this.stopped = true; this.queue.length = 0; for (const L of this.loops.values()) try { L.osc?.stop() } catch {} }
+  // Notes wait here until shortly before they sound: the browser works much harder for every note it has been handed, even one that is still silent.
+  book(n, at, end = false) { this.queue.push([n, at, end]) } // a note, or the early stopping of a loop, for this moment
+  hand(until, now = -1) { // hands over what is due before this moment, in the order it was booked, so a loop is always handed over before its stopping
+    const q = this.queue; let kept = 0
+    for (let i = 0; i < q.length; i++) {
+      const [n, at, end] = q[i]
+      if (at >= until) q[kept++] = q[i]
+      else if (end) this.end(n, at)
+      else if (at < now - 0.05 && !n.hold && !n.run) this.late++ // after a hold-up, a short note whose moment has passed is left out: a bunch of late ones would sound worse
+      else this.play(n, at)
+    }
+    q.length = kept; this.tidy(Math.max(now, this.ctx.currentTime))
+  }
   play(n, when) {
     if (n.loop) return this.spin(n, when)
     const { ctx } = this, voice = n.voice ?? n.part, kept = n.take && this.takes.get(n.take), hard = n.punch >= 0.5 ? this.hits[n.hit + 'Hard'] : null, strip = n.punch ? 'drum' : voice // a hard hit uses a harder recording where there is one
@@ -192,10 +214,10 @@ export class Player {
     const s = kept ? kept.s : n.hit ? this.choose(ready, n.hit) : this.choose(ready, voice + n.midi, n.midi, n.ring ? 3 : 1.2)
     const stray = kept ? kept.stray : Math.random() - 0.5, rate = n.hit ? (1 + stray * 0.06) * (n.hit === 'kick' && n.punch ? PUNCH.deep : 1) : 2 ** ((n.midi - s.m + stray * 0.05 + (n.cents ?? 0) / 100) / 12), worn = n.worn ?? 0
     if (n.take && !kept) { this.takes.set(n.take, { s, stray }); if (this.takes.size > 60) this.takes.delete(this.takes.keys().next().value) }
-    const src = ctx.createBufferSource(), tone = ctx.createBiquadFilter(), amp = ctx.createGain()
-    src.buffer = n.back ? s.rev ??= backwards(ctx, s.buffer) : s.buffer; src.playbackRate.value = rate; tone.type = 'lowpass'; tone.Q.value = 0.3
-    tone.frequency.value = n.punch ? MIX.drum.bright : MIX[voice].bright * (0.3 + 0.7 * (n.bright ?? 0.21 + 0.79 * n.vel))
-    if (worn) tone.frequency.value *= Math.min(1, WORN.high / tone.frequency.value) ** worn // duller
+    const src = ctx.createBufferSource(), amp = ctx.createGain()
+    src.buffer = n.back ? s.rev ??= backwards(ctx, s.buffer) : s.buffer; src.playbackRate.value = rate
+    let hz = n.punch ? MIX.drum.bright : MIX[voice].bright * (0.3 + 0.7 * (n.bright ?? 0.21 + 0.79 * n.vel)) // how bright: a soft note is duller
+    if (worn) hz *= Math.min(1, WORN.high / hz) ** worn // duller still
     const v = n.vel * (n.gain ?? 1) * (n.hit ? HIT_VOLUME[n.hit] : 1) * (n.ring ? 1.7 : 1) * (n.cut ? (n.stutter ? (n.hit ? 1.5 : 1.9) : SLICE_VOLUME[voice] ?? 2) : 1) * (1 + (WORN.lift[voice] ?? 0) * worn), full = (s.buffer.duration - s.start) / rate
     let from = s.start, begin = when
     if (n.back) { // played backwards for this long, so that it swells up to its sharp front, which lands exactly at the end
@@ -216,13 +238,13 @@ export class Player {
       const secs = Math.min(n.hold ? n.hold + 2 : 7, full), c = new Float32Array(Math.max(8, Math.round(secs * 16)))
       if (secs > 1.5) { for (let i = 0; i < c.length; i++) { const x = i / (c.length - 1); c[i] = rate * 2 ** (n.wobble.cents * Math.sin(2 * Math.PI * n.wobble.hz * x * secs) * Math.min(1, 5 * x, 5 * (1 - x)) / 1200) } src.playbackRate.setValueCurveAtTime(c, when, secs) }
     }
-    if (worn) { const thin = ctx.createBiquadFilter(); thin.type = 'highpass'; thin.Q.value = 0.3; thin.frequency.value = WORN.low * worn; src.connect(thin).connect(tone) } else src.connect(tone) // narrower
-    tone.connect(amp).connect(this.spot(strip, n.pan ?? 0)); src.start(begin, from)
+    if (worn) { const thin = ctx.createBiquadFilter(); thin.type = 'highpass'; thin.Q.value = 0.3; thin.frequency.value = WORN.low * worn; src.connect(thin).connect(amp) } else src.connect(amp) // narrower
+    const tone = this.tone(strip, n.pan ?? 0, hz); amp.connect(tone); src.start(begin, from)
     if (n.cut) src.stop(when + n.cut + 0.02)
     if (n.ring) src.stop(when + n.ring * 2)
     if (n.punch) src.stop(when + PUNCH.hold + 8 * PUNCH.fade / n.punch)
     if (n.damp) src.stop(when + n.damp + 0.6)
     if (n.hold) src.stop(when + n.hold + 2.5)
-    this.live.add(src); src.onended = () => { this.live.delete(src); amp.disconnect() }
+    this.live.add(src); src.onended = () => { this.live.delete(src); amp.disconnect(); tone.notes--; tone.free = ctx.currentTime }
   }
 }
