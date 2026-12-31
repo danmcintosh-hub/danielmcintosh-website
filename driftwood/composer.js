@@ -54,7 +54,7 @@ export const RULES = {
     rests: 0.2, soft: 0.42, accent: 1,
     others: 0.5,                   // how far the slower patterns step back while it lasts
     swellSeconds: 26,              // the whole weave rises and falls this slowly
-    range: { marimba: [50, 72], kalimba: [64, 83], harp: [62, 86], zither: [60, 83], psaltery: [69, 90], fluteshort: [69, 91], clarinetshort: [55, 79], hornshort: [43, 64], clink: [74, 90], vibes: [60, 81] }, // vibes only when the cast has too few of the others
+    range: { marimba: [50, 72], kalimba: [64, 83], harp: [62, 86], zither: [60, 83], psaltery: [69, 90], fluteshort: [69, 91], clarinetshort: [55, 79], hornshort: [43, 64], clink: [74, 90], vibes: [60, 81], strings: [60, 84], organ: [55, 76], harmonica: [64, 84], bassoonshort: [43, 64] }, // vibes only when the cast has too few of the others
   },
   grounded: {                      // a steady low drum
     fullMinutes: [1.2, 2], turnMinutes: [1.6, 2], quickTurnMinutes: [1.2, 1.5], // it builds more slowly out of a long calm than out of a short one
@@ -115,10 +115,14 @@ export const RULES = {
   voices: {
     marimba: { marimba: { share: 2 }, balafon: { share: 1, low: 60, high: 84, up: 12 } },
     bowed:   { bowed: { share: 1 }, psalterybow: { share: 1, low: 69, high: 88 }, glass: { share: 1, low: 72, high: 88 }, flute: { share: 1, low: 67, high: 91 } },
-    cello:   { cello: { share: 2 }, horn: { share: 1, low: 36, high: 64 }, clarinet: { share: 1, low: 50, high: 74 }, sax: { share: 1, low: 44, high: 70 } }, // the long held chords
-    breath:  { recorder: { share: 2 }, flute: { share: 1, low: 64, high: 86 }, clarinet: { share: 1, low: 55, high: 79 }, hornmute: { share: 1, low: 48, high: 72 }, sax: { share: 1, low: 50, high: 74 } },
+    cello:   { cello: { share: 2 }, horn: { share: 1, low: 36, high: 64 }, clarinet: { share: 1, low: 50, high: 74 }, sax: { share: 1, low: 44, high: 70 }, // the long held chords
+               viola: { share: 0, extra: 2, low: 48, high: 76 }, bassoon: { share: 0, extra: 1, low: 36, high: 62 }, organ: { share: 0, extra: 1, low: 43, high: 72 } }, // (extra: these take the part only by the chance in `extra` below, drawn apart from everything else)
+    breath:  { recorder: { share: 2 }, flute: { share: 1, low: 64, high: 86 }, clarinet: { share: 1, low: 55, high: 79 }, hornmute: { share: 1, low: 48, high: 72 }, sax: { share: 1, low: 50, high: 74 }, trumpet: { share: 0, extra: 1, low: 58, high: 79 } }, // (the trumpet has a mute in)
     clink:   { clink: { share: 1, low: 80, high: 98, up: 7 }, bell: { share: 1, low: 80, high: 98, up: 7 }, bowl: { share: 1, low: 57, high: 84, up: -9 } }, // everyday things that ring: glasses and cups; bicycle bells; bowls, a pot lid and a brake drum
   },
+  bass: { low: 28, high: 47, top: 51, // the bass is a plucked double bass: its lowest note, the highest a riff may reach, and the highest it ever plays
+    other: 0.5, others: { bowbass: {}, tuba: { low: 34, high: 53, top: 53 } } }, // in about half of pieces, by a chance of its own, a bowed double bass (short strokes) or a tuba has the part all through; the tuba sits a little higher
+  extra: { cello: 0.4, breath: 0.25 }, // chance that one of a part's extra instruments plays it, in place of the one chosen in the usual way (never one that is also in the cast)
   kits: {                          // everyday things that don't ring, tapped quietly among the percussion
     chance: 0.5,                   // that a piece has a kit
     kinds: { desk: ['key', 'shutter', 'tick', 'snip'], kitchen: ['fork', 'spoon', 'drawer', 'drip'], pocket: ['keyring', 'coin', 'zip'] },
@@ -130,13 +134,17 @@ export const RULES = {
     fadeSeconds: 20,               // how long a leaving instrument's recordings are kept, while it fades out
     minutes: [12, 20],             // one of them is swapped at the first long calm after this long
     noticeMinutes: 7,              // and its recordings are asked for this long before
-low: ['piano', 'marimba', 'zither', 'clarinetshort', 'hornshort'], high: ['harp', 'psaltery', 'kalimba', 'vibes', 'clink', 'fluteshort'], ringing: ['piano', 'harp', 'zither', 'psaltery', 'vibes'], short: ['marimba', 'kalimba', 'clink', 'fluteshort', 'clarinetshort', 'hornshort'], // each cast has at least one of each
+    low: ['piano', 'marimba', 'zither', 'clarinetshort', 'hornshort', 'organ', 'bassoonshort'], high: ['harp', 'psaltery', 'kalimba', 'vibes', 'clink', 'fluteshort', 'harmonica', 'strings'], ringing: ['piano', 'harp', 'zither', 'psaltery', 'vibes', 'organ', 'harmonica'], short: ['marimba', 'kalimba', 'clink', 'fluteshort', 'clarinetshort', 'hornshort', 'strings', 'bassoonshort'], // each cast has at least one of each
     families: {                    // and never too many of one family, so no one kind of sound is the sound of every piece
       mallets: ['marimba', 'kalimba', 'vibes', 'clink'], // struck bars and things that ring like them: a piece has one of these, or none at all
       plucked: ['harp', 'zither', 'psaltery'], blown: ['fluteshort', 'clarinetshort', 'hornshort'],
+      fresh: ['strings', 'organ', 'harmonica', 'bassoonshort'], // bowed, blown and held sounds that don't begin with a tap: a piece has one of these, or none at all
     },
     most: { plucked: 2, blown: 1 }, // of these, at most this many in a cast (the short blown notes are the likeliest to sound fake)
     noMallets: 0.35,               // chance that a piece has no mallet instrument at all; the rest have exactly one
+    fresh: 0.5,                    // chance that a piece has one of the fresh family; the rest stay all taps, plucks and short blown notes, and play the very notes they did before this family came
+    held: ['organ', 'harmonica'],  // these sound for as long as they are held, so each of their notes is given an end
+    heldNotes: { share: 0.9, most: 6, plain: 2 }, // it lasts this share of the way to the instrument's next note; never longer than this many small steps; and this many where the next note isn't known
   },
   sparse: {                        // a few notes, then real quiet, in some of the calm parts
     chance: 0.88,                  // chance that a long calm holds one, or a solo in its place (never two long calms without either)
@@ -154,7 +162,7 @@ low: ['piano', 'marimba', 'zither', 'clarinetshort', 'hornshort'], high: ['harp'
   },
   places: {                        // where each sound sits, from -1 (left) to 1 (right); the big drums and the bass stay in the middle
     most: 0.8,                     // never further out than this: hard left or right is tiring in headphones
-    spots: { harp: -0.65, psaltery: -0.5, vibes: -0.4, clarinetshort: -0.3, piano: -0.15, hornshort: 0.15, fluteshort: 0.3, marimba: 0.38, zither: 0.52, kalimba: 0.62, clink: 0.7, cello: 0, bowed: -0.45, breath: 0.4, bass: 0 },
+    spots: { strings: 0.45, organ: -0.22, harmonica: 0.24, bassoonshort: -0.56, harp: -0.65, psaltery: -0.5, vibes: -0.4, clarinetshort: -0.3, piano: -0.15, hornshort: 0.15, fluteshort: 0.3, marimba: 0.38, zither: 0.52, kalimba: 0.62, clink: 0.7, cello: 0, bowed: -0.45, breath: 0.4, bass: 0 },
     widths: { marimba: 0.32, vibes: 0.3, piano: 0.2, harp: 0.12, kalimba: 0.12, cello: 0.4 }, // how far its lowest and highest notes lie to either side of that, as the bars of a marimba do
     hits: { kick: 0, low: 0, slap: 0.1, snare: 0.14, rim: -0.16, slap2: 0.22, shakeSlap: 0.3, guiroHit: -0.4, tsk: -0.3, box: -0.3, tap: -0.5, wood: 0.7, log: -0.6, scrape: -0.72, rub: 0.5, shakeDown: 0.55, shakeUp: 0.68,
       conga: -0.5, congaMute: -0.6, quinto: -0.35, bongoHigh: 0.6, bongoLow: 0.42, bongoMute: 0.5, slit0: -0.75, slit1: -0.2, slit2: 0.25, slit3: 0.75 }, // drummers spread across a room
@@ -212,6 +220,10 @@ low: ['piano', 'marimba', 'zither', 'clarinetshort', 'hornshort'], high: ['harp'
     clarinetshort: { low:52, high:84, lengths:[10,13,16], fill:0.32 },
     hornshort:     { low:41, high:64, lengths:[12,14,17], fill:0.26 },
     clink:   { low:72, high:91, lengths:[13,17,19], fill:0.28 },
+    strings:      { low:48, high:84, lengths:[12,14,18], fill:0.30 }, // the fresh family, always last here: short bowed strings (cellos, violas and violins as one instrument)
+    organ:        { low:50, high:79, lengths:[12,16,20], fill:0.28 }, // a small organ
+    harmonica:    { low:60, high:84, lengths:[11,14,17], fill:0.26 },
+    bassoonshort: { low:38, high:65, lengths:[10,12,16], fill:0.28 },
   },
 }
 
@@ -231,6 +243,8 @@ export class Composer {
     this.bar = this.pick(RULES.bars); this.tempoPhase = this.r(); this.pace = this.within(RULES.speed.piece)
     this.gap = null; this.slam = false; this.mute = false; this.groove = null; this.lastDrops = { yes: false, run: 0 }
     this.c = random(seed ^ 0x9e3779b9); this.mallets = this.c() < RULES.cast.noMallets ? 0 : 1; this.full = this.c() // chance of its own for what kind of piece this is: with a mallet instrument or without, and how full
+    this.fresh = random(seed ^ 0xb29c6a7f)() < RULES.cast.fresh ? 1 : 0; this.xv = random(seed ^ 0x1ae59ea8) // chances of their own for the sounds that came later (the fresh family, and the extra instruments for the held parts), so a piece without them keeps the notes it had. These two numbers were picked so that pieces 1001 to 1009 and 7290, which the owner's notes point into, begin without any
+    this.names = Object.keys(RULES.patterns).filter(n => this.fresh || !RULES.cast.families.fresh.includes(n)) // the pattern instruments this piece may ever use
     this.cast = this.pick(this.casts(this.r() < RULES.cast.four ? 4 : 3)); this.breathing = this.r() < RULES.cast.breath; this.kit = this.newKit(); this.coming = null
     this.opener = this.pick(this.cast.filter(n => RULES.cast.ringing.includes(n))); this.order = [this.opener, ...this.shuffle(this.cast.filter(n => n !== this.opener))]
     this.on = new Set([this.opener])
@@ -244,10 +258,12 @@ export class Composer {
     this.theme = 0; this.playing = null; this.riffLevel = 0; this.riffSpell = { on: true, to: RULES.riff.on[0] + this.rf() * (RULES.riff.on[1] - RULES.riff.on[0]) }
     this.spell = { part: null, from: 0, to: this.q() * RULES.imperfect.worn.rest[0] }
     this.level = {}; this.parts = {}; this.lastCello = []
-    for (const name in RULES.patterns) { this.parts[name] = this.newPattern(name); this.level[name] = 0 }
+    for (const name of this.names) { this.parts[name] = this.newPattern(name); this.level[name] = 0 }
     for (const n of ['bass', 'cello', 'bowed', 'perc']) this.level[n] = 0
     const first = this.parts[this.opener].steps; while (!first[0]) first.push(first.shift()); first[0].rank = 0 // every piece begins with a note
-    this.voice = {}; for (const n in RULES.voices) this.newVoice(n)
+    this.voice = {}
+    { const b = random(seed ^ 0xc1170c7e), B = RULES.bass, l = Object.keys(B.others), yes = b() < B.other, k = l[Math.floor(b() * l.length)]; if (yes) this.voice.bass = k } // (this number, too, was picked so that pieces 1001 to 1009 and 7290 keep the plucked bass)
+    this.usual = {}; for (const n in RULES.voices) this.newVoice(n) // usual: the instrument the old dice chose for each part, which says how the dice fall from here on, whoever plays it
     this.breath = 0; this.sparses = []; this.phrase = null; this.phraseOf = null; this.skipped = { sparse: true }
     this.lift = 0; this.span = null; this.chopRest = 0; this.sceneIn = this.pick(RULES.scenes)
     this.chordLeft = 0; this.barStep = 0; this.scene = 0; this.percRest = 0; this.newBeat(); this.weave = this.newWeave(); this.newAccents()
@@ -261,20 +277,20 @@ export class Composer {
   shuffle(l) { l = [...l]; for (let i = l.length - 1; i > 0; i--) { const j = this.int(0, i); [l[i], l[j]] = [l[j], l[i]] } return l }
 
   casts(size) { // every good mix of this many
-    const C = RULES.cast, all = Object.keys(RULES.patterns), mixes = all.reduce((l, n) => [...l, ...l.map(c => [...c, n])], [[]])
+    const C = RULES.cast, all = this.names, mixes = all.reduce((l, n) => [...l, ...l.map(c => [...c, n])], [[]])
     const count = (c, family) => c.filter(n => C.families[family].includes(n)).length
-    return mixes.filter(c => c.length === size && [C.low, C.high, C.ringing, C.short].every(kind => c.some(n => kind.includes(n))) && count(c, 'mallets') === this.mallets && Object.keys(C.most).every(f => count(c, f) <= C.most[f]))
+    return mixes.filter(c => c.length === size && [C.low, C.high, C.ringing, C.short].every(kind => c.some(n => kind.includes(n))) && count(c, 'mallets') === this.mallets && count(c, 'fresh') === this.fresh && Object.keys(C.most).every(f => count(c, f) <= C.most[f]))
   }
   newKit() { return this.r() < RULES.kits.chance ? this.pick(Object.keys(RULES.kits.kinds)) : null }
   nextCast() { // decided long before it happens, so its recordings can be fetched in good time; book() then finds it a long calm
-    const next = this.pick(this.casts(this.cast.length).filter(c => c.filter(n => !this.cast.includes(n)).length === 1)), fresh = next.find(n => !this.cast.includes(n)), voice = {}
-    for (const p of [fresh, 'cello', 'bowed', 'breath']) if (RULES.voices[p]) voice[p] = this.pickVoice(p)
-    return { notBefore: this.time / 60 + this.within(RULES.cast.minutes), at: null, cast: next, fresh, voice, breathing: this.r() < RULES.cast.breath, kit: this.newKit() }
+    const next = this.pick(this.casts(this.cast.length).filter(c => c.filter(n => !this.cast.includes(n)).length === 1)), fresh = next.find(n => !this.cast.includes(n)), voice = {}, usual = {}
+    for (const p of [fresh, 'cello', 'bowed', 'breath']) if (RULES.voices[p]) voice[p] = this.pickVoice(p, next, usual)
+    return { notBefore: this.time / 60 + this.within(RULES.cast.minutes), at: null, cast: next, fresh, voice, usual, breathing: this.r() < RULES.cast.breath, kit: this.newKit() }
   }
   changeCast() { // one leaves and another takes its place, at the calmest point of a long calm; the held, bowed and breath instruments may change too
-    const { cast: next, fresh, voice, breathing, kit } = this.coming
+    const { cast: next, fresh, voice, usual, breathing, kit } = this.coming
     this.leaving = { names: this.needs(), until: this.time + RULES.cast.fadeSeconds } // what leaves is still fading out, so its recordings are wanted a little longer
-    this.cast = next; Object.assign(this.voice, voice); this.breathing = breathing; this.kit = kit
+    this.cast = next; Object.assign(this.voice, voice); Object.assign(this.usual, usual); this.breathing = breathing; this.kit = kit
     for (const n of [...this.on]) if (!next.includes(n)) this.on.delete(n)
     this.newHabit(fresh); this.parts[fresh] = this.newPattern(fresh); this.on.add(fresh); this.weave = this.newWeave(); this.wake()
   }
@@ -304,7 +320,7 @@ export class Composer {
     const cents = loose * (I.tuning[part] ?? 1) * (h.cents + I.centsDrift * Math.sin(turn + 6.3 * h.phase2)), worn = part === 'bass' ? 0 : this.worn(part), W = I.wobble
     if (Math.abs(cents) > 0.2) out.cents = cents
     if (worn > 0.05) out.worn = worn
-    if (!o.cut && !o.ring && part !== 'bass' && !RULES.cast.short.includes(part) && q2 < Math.max(W.chance * loose, W.worn * worn)) out.wobble = { cents: Math.max(loose, worn) * (W.cents[0] + q3 * (W.cents[1] - W.cents[0])) * (I.tuning[part] ?? 1), hz: W.hz[0] + q4 * (W.hz[1] - W.hz[0]) }
+    if (!o.cut && !o.ring && part !== 'bass' && !RULES.cast.short.includes(part) && !RULES.cast.held.includes(part) && q2 < Math.max(W.chance * loose, W.worn * worn)) out.wobble = { cents: Math.max(loose, worn) * (W.cents[0] + q3 * (W.cents[1] - W.cents[0])) * (I.tuning[part] ?? 1), hz: W.hz[0] + q4 * (W.hz[1] - W.hz[0]) }
     return out
   }
   // ---- left and right: each sound has a place of its own; in clean stretches some jump about instead
@@ -340,10 +356,16 @@ export class Composer {
   }
   needs() { // the recordings this piece uses now, and those of the cast that comes next (from 7 minutes before)
     const of = (cast, voice, breathing, kit) => [...cast.map(p => voice[p] ?? p), voice.cello, voice.bowed, ...(breathing ? [voice.breath] : []), ...(kit ? [kit] : [])], c = this.coming, l = this.leaving
-    return [...new Set(['perc', 'bass', ...of(this.cast, this.voice, this.breathing, this.kit), ...(c && c.at !== null && this.time / 60 >= c.at - RULES.cast.noticeMinutes ? of(c.cast, { ...this.voice, ...c.voice }, c.breathing, c.kit) : []), ...(l && this.time < l.until ? l.names : [])])].sort()
+    return [...new Set(['perc', this.voice.bass ?? 'bass', ...of(this.cast, this.voice, this.breathing, this.kit), ...(c && c.at !== null && this.time / 60 >= c.at - RULES.cast.noticeMinutes ? of(c.cast, { ...this.voice, ...c.voice }, c.breathing, c.kit) : []), ...(l && this.time < l.until ? l.names : [])])].sort()
   }
-  pickVoice(part) { const v = RULES.voices[part]; return this.pick(Object.keys(v).flatMap(k => Array(v[k].share).fill(k))) }
+  pickVoice(part, cast = this.cast, usually = this.usual) { // the usual choice is always made, so the dice fall as they did; then, by a chance of its own, one of the part's extra instruments may take its place
+    const v = RULES.voices[part], usual = usually[part] = this.pick(Object.keys(v).flatMap(k => Array(v[k].share).fill(k))); if (!RULES.extra[part]) return usual
+    const yes = this.xv() < RULES.extra[part], pool = Object.keys(v).filter(k => v[k].extra && !cast.includes(k)).flatMap(k => Array(v[k].extra).fill(k)), k = pool[Math.floor(this.xv() * pool.length)]
+    return yes && k ? k : usual
+  }
   newVoice(part) { if (RULES.voices[part]) this.voice[part] = this.pickVoice(part) }
+  deep() { const B = RULES.bass; return { low: B.low, high: B.high, top: B.top, ...B.others[this.voice.bass] } } // the range of this piece's bass
+  root() { const { low } = this.deep(); return low + mod(this.chord[0] - low, 12) } // the lowest home note of the chord it can play
   reach(part, voice = this.voice[part]) { // the range this part has with this instrument
     const p = RULES.patterns[part] ?? RULES.ranges[part], v = RULES.voices[part]?.[voice] ?? {}
     return { low: v.low ?? p.low, high: v.high ?? p.high, up: v.up ?? 0 }
@@ -456,7 +478,7 @@ export class Composer {
     if (!S.on || this.quiet() > 0 || this.solo() || this.drumming() > 0 || this.floating() > R.floating) return
     const riff = this.riffs[this.theme], fresh = !was || was.riff !== riff // it is always heard plain first
     let way = fresh ? 'plain' : of(Object.keys(R.ways).flatMap(w => Array(Math.round(R.ways[w] * 5)).fill(w))); if (way === 'short' && this.time < R.spaceAfter) way = 'plain'; const by = way === 'up' ? of(R.ups) : 0
-    const can = part => { const q = part === 'bass' ? { low: 28, high: 47 } : this.reach(part); return this.pitches(riff, q.low, q.high, by) }
+    const can = part => { const q = part === 'bass' ? this.deep() : this.reach(part); return this.pitches(riff, q.low, q.high, by) }
     let carrier = !fresh && was.left > 1 && (was.carrier === 'bass' || this.cast.includes(was.carrier)) && can(was.carrier) ? was.carrier : null, left = carrier ? was.left - 1 : of(R.keeps)
     if (!carrier) { // it passes to another instrument, or to the bass once the bass is playing
       const pool = [...this.cast.filter(n => n !== was?.carrier), ...(this.level.bass > 0.8 && was?.carrier !== 'bass' ? ['bass'] : [])].filter(can); if (!pool.length) return
@@ -604,7 +626,7 @@ export class Composer {
     const free = this.cast.filter(n => n !== from && !(this.on.has(n) && this.parts[n].ph?.play !== false)); if (!free.length) return
     const part = free[Math.floor(this.f() * free.length)], p = this.parts[from], tail = p.steps.map((s, i) => s && { s, i }).filter(Boolean).slice(-this.steps(P.tail)); if (!tail.length) return
     const q = this.reach(part), up = this.reach(from).up, mid = tail.reduce((t, n) => t + n.s.target + up, 0) / tail.length, shift = 12 * Math.round(((q.low + q.high) / 2 - mid) / 12), start = this.tick + this.steps(P.wait)
-    for (const n of tail) { const at = start + n.i - tail[0].i; if (!this.later.has(at)) this.later.set(at, []); this.later.get(at).push({ part, voice: this.voice[part], midi: n.s.target + up + shift, vel: n.s.loud * P.soft, level: 1, after: this.f() * 0.009, answer: 1, step: (n.i - tail[0].i) / p.length }) }
+    tail.forEach((n, k) => { n.len = tail[k + 1] ? tail[k + 1].i - n.i : RULES.cast.heldNotes.most }); for (const n of tail) { const at = start + n.i - tail[0].i; if (!this.later.has(at)) this.later.set(at, []); this.later.get(at).push({ part, voice: this.voice[part], midi: n.s.target + up + shift, vel: n.s.loud * P.soft, level: 1, after: this.f() * 0.009, answer: 1, len: n.len, step: (n.i - tail[0].i) / p.length }) }
   }
 
   // ---- solos: in some long calms everything falls away but one instrument, or two
@@ -643,8 +665,8 @@ export class Composer {
     } else {
       if (this.r() < 0.6) P.notes[this.int(0, P.notes.length - 1)] = note()
       const ringing = this.cast.filter(n => C.ringing.includes(n)), lead = this.pick(this.r() < Q.ringing ? ringing : this.cast), shift = (this.r() - 0.5) * 0.4
-      const say = (part, notes) => { const q = this.reach(part); for (const n of notes) { put(end, { part, voice: this.voice[part], midi: q.low + clamp(n.up + shift, 0, 1) * (q.high - q.low), vel: n.loud }); end += n.gap } end -= notes.at(-1).gap }
-      if (this.r() < Q.bass) put(end, { part: 'bass', midi: 28 + mod(this.chord[0] - 28, 12), vel: 0.6 })
+      const say = (part, notes) => { const q = this.reach(part); for (const n of notes) { put(end, { part, voice: this.voice[part], midi: q.low + clamp(n.up + shift, 0, 1) * (q.high - q.low), vel: n.loud, len: 2 * n.gap }); end += n.gap } end -= notes.at(-1).gap }
+      if (this.r() < Q.bass) put(end, { part: 'bass', midi: this.root(), vel: 0.6 })
       say(lead, P.notes.slice(0, this.int(Math.min(2, P.notes.length), P.notes.length)))
       if (this.r() < Q.answer) { end += this.int(6, 9); say(this.pick(this.cast.filter(n => n !== lead)), P.notes.slice(-2)) }
       else if (this.r() < Q.echo) { const last = this.later.get(end).at(-1), take = ++this.takes; last.take = take; for (let n = 1, v = last.vel * 0.6; n <= 4; n++, v *= 0.6) { end += 5; put(end, { ...last, vel: v, take, after: 0, bright: 0.21 + 0.79 * v, step: end % 32 / 32 }) } }
@@ -790,7 +812,9 @@ export class Composer {
     const lone = this.solo(); if (lone && !lone.parts) this.beginSolo(lone)
     const alone = this.alone(), quiet = this.quiet(), drums = this.drumming(), hush = part => (1 - quiet) * (lone?.parts.includes(part) ? 1 : 1 - alone) * (part === 'perc' ? 1 : part === 'bass' ? 1 - 0.4 * drums : part === 'cello' ? 1 - 0.8 * drums : 1 - drums)
     const length = this.stepLength(), loose = this.loose(); if (start / 60 >= this.spell.to) this.newSpell()
-    const add = (part, o) => { if (this.mute && !o.stutter) return 0; const vel = o.vel * (o.level ?? this.level[part]) * (o.bare ? 1 : hush(part)); const { level, after, bare, ...rest } = o; const { late, ...worse } = this.imperfect(part, o, loose, g); if (vel > 0.03) notes.push({ part, ...(this.voice[part] && { voice: this.voice[part] }), step: 0, ...rest, ...worse, vel, at: start + (after ?? this.r() * 0.009) + late }); return vel }
+    const N = RULES.cast.heldNotes, stops = (part, o) => RULES.cast.held.includes(part) && !o.ring && !o.cut && !o.hold && !o.damp // an organ or harmonica note sounds until it is stopped: here, just before the instrument's next note
+    const until = (steps, j) => { let n = 1; while (n < N.most && !steps[(j + n) % steps.length]) n++; return n } // small steps from this note to the next in a row of them
+    const add = (part, o) => { if (this.mute && !o.stutter) return 0; const vel = o.vel * (o.level ?? this.level[part]) * (o.bare ? 1 : hush(part)); const { level, after, bare, len, ...rest } = o; const { late, ...worse } = this.imperfect(part, o, loose, g); if (vel > 0.03) notes.push({ part, ...(this.voice[part] && { voice: this.voice[part] }), step: 0, ...rest, ...(stops(part, o) && { damp: Math.min(len ?? N.plain, N.most) * length * N.share }), ...worse, vel, at: start + (after ?? this.r() * 0.009) + late }); return vel }
     const newChord = this.chordLeft <= 0
     if (newChord) {
       this.nextChord(); this.barStep = 0; this.newAccents(); this.planTouches(f > 0.3 || g > 0.3)
@@ -801,27 +825,27 @@ export class Composer {
     const gap = this.inGap(), d = gap ? 0 : this.thump(this.grounded()); this.mute = !!gap?.silent // in a gap the drums and bass are gone; in a silent one, everything new
     // each part fades in or out over several seconds
     const aim = { bass: e > 0.28 ? 1 : 0, cello: start > 12 ? 0.7 + 0.3 * e : 0, bowed: start > 20 ? 1 : 0, perc: this.percRest > 0 ? 0 : clamp((e - 0.38) * 2.6, 0, 1) }
-    for (const n in RULES.patterns) aim[n] = this.on.has(n) ? 1 : 0
+    for (const n of this.names) aim[n] = this.on.has(n) ? 1 : 0
     for (const n in aim) this.level[n] += (aim[n] - this.level[n]) * (this.tick === 0 && n === this.opener ? 0.5 : 0.035)
     if (this.percRest > 0) this.percRest--
 
     const T = RULES.touches
     if (quiet > 0.7) this.newPhrase(length)
-    for (const o of this.later.get(this.tick) ?? []) { const q = o.part === 'bass' ? { low: 28, high: 47 } : this.reach(o.part, o.voice); add(o.part, { ...o, midi: this.tuned(o.midi, q.low, q.high) }) } // an echo bends to the chord it lands in
+    for (const o of this.later.get(this.tick) ?? []) { const q = o.part === 'bass' ? this.deep() : this.reach(o.part, o.voice); add(o.part, { ...o, midi: this.tuned(o.midi, q.low, q.high) }) } // an echo bends to the chord it lands in
     this.later.delete(this.tick)
     const tune = this.playing; this.riffLevel += ((tune ? 1 : 0) - this.riffLevel) * 0.12 // the other patterns step back within a second or so, and come back as gently
     if (tune) { // the riff: it begins again with every phrase
       const R = RULES.riff, at = this.chordTicks - this.chordLeft, L = tune.riff.L, j = at % L, s = tune.riff.steps[j], who = tune.second && j >= L / 2 ? tune.second : tune.carrier, midi = s ? tune.notes[who][j] : null
-      if (midi !== null && !(tune.way === 'short' && at >= L) && !(who === 'bass' && gap)) add(who, { midi, vel: s.loud * (who === 'bass' ? R.bassLoud : R.loud), level: 1, after: who === 'bass' ? 0 : 0.003, riff: { id: tune.riff.id, i: j, by: tune.by }, ...(who === 'bass' && d > 0.35 && { damp: RULES.punch.bass }), step: j / L })
+      if (midi !== null && !(tune.way === 'short' && at >= L) && !(who === 'bass' && gap)) add(who, { midi, vel: s.loud * (who === 'bass' ? R.bassLoud : R.loud), level: 1, after: who === 'bass' ? 0 : 0.003, riff: { id: tune.riff.id, i: j, by: tune.by }, len: until(tune.riff.steps, j), ...(who === 'bass' && d > 0.35 && { damp: RULES.punch.bass }), step: j / L })
     }
-    for (const name in RULES.patterns) {
+    for (const name of this.names) {
       const p = this.parts[name], q = this.reach(name), i = this.tick % p.length, s = p.steps[i]
       if (i === 0) { p.count++; if (p.count >= p.changeAt) this.evolve(name); if (this.on.has(name)) this.turn(name) }
       const resting = (p.ph?.play === false && this.on.has(name)) || tune?.carrier === name || tune?.second === name // whoever has the riff plays nothing else
       if (s && s.rank < Math.max((0.65 + 0.35 * e) * (1 - 0.4 * f) * this.fullness() * (1 - (1 - RULES.riff.others) * this.riffLevel), lone?.parts.includes(name) ? alone : 0)) { // alone, it plays its whole pattern
         const midi = this.tuned(s.target + q.up + this.lift, q.low, q.high), loud = s.loud * (0.9 + 0.1 * this.r()) * (1 - (1 - RULES.floating.others) * f) * (1 - (1 - RULES.riff.soft) * this.riffLevel)
         if (resting && loud * this.level[name] * hush(name) > 0.03) this.r() // a rested note still takes its turn at the dice, so resting changes nothing else in the piece
-        const vel = resting ? 0 : add(name, { midi, vel: loud, step: i / p.length })
+        const vel = resting ? 0 : add(name, { midi, vel: loud, len: until(p.steps, i), step: i / p.length })
         if (this.echo?.part === name && this.r() < T.echoNotes * (1 - 0.8 * f)) {
           const take = ++this.takes
           if (!resting) for (let n = 1, v = vel * T.echoFade; n <= this.echo.times; n++, v *= T.echoFade) {
@@ -847,7 +871,8 @@ export class Composer {
       else for (const t of this.lastCello.length ? this.lastCello : [45, 52, 60]) { const m = this.nearest(t, 41, 67); if (!v.includes(m)) v.push(m) }
       while (v.length < 3 && !this.staying) { const m = this.nearest(this.int(43, 66), 41, 67); if (!v.includes(m)) v.push(m) }
       this.lastCello = v.map(m => m + (this.r() < 0.2 ? this.pick([-3, 3]) : 0))
-      const held = this.reach('cello'), w = [...new Set(v.map(m => { while (m < held.low) m += 12; while (m > held.high) m -= 12; return m }))] // moved by octaves into what this instrument can play
+      const into = (m, q) => { while (m < q.low) m += 12; while (m > q.high) m -= 12; return m }, held = this.reach('cello'), usual = this.reach('cello', this.usual.cello) // moved by octaves into what this instrument can play
+      const w = []; for (const m of new Set(v.map(m => into(m, usual)))) { const x = into(m, held); w.push([x, x + 12, x - 12].find(y => y >= held.low && y <= held.high && !w.includes(y)) ?? x) } // an extra instrument plays as many notes as the usual one would, each in an octave of its own where it has one
       const C = this.chop?.part === 'cello' ? this.chop : null; if (C) C.midis = C.one ? w.slice(0, 1) : w
       if (!C || C.from > 0) for (const m of w) add('cello', { midi: m, vel: this.staying ? 1 : 0.8, hold: C ? chordSecs * C.from : chordSecs, step: place }) // held until the slicing begins
       const q = this.reach('bowed')
@@ -857,8 +882,9 @@ export class Composer {
       const A = RULES.breath
       if (this.breath > 0) this.breath--; else if (this.breathing && start > A.notBefore && this.r() < (this.staying ? A.chanceHome : A.chance)) this.breath = this.int(...A.chords)
       if (this.breath > 0 && this.breathing && f < 0.5 && g < 0.5) { // one long note, or two in turn
-        const B = this.reach('breath'), first = this.nearest(this.int(B.low, B.high), B.low, B.high), second = this.nearest(first + this.pick([-5, -3, 3, 5]), B.low, B.high), two = chordSecs > 5 && second !== first && this.r() < 0.5, hold = Math.min(5, two ? chordSecs / 2 : chordSecs * 0.8)
-        add('breath', { midi: first, vel: A.vel, level: 1, hold, step: place }); if (two) add('breath', { midi: second, vel: A.vel * 0.85, level: 1, hold, after: chordSecs / 2, step: (place + this.chordTicks / 2 / this.bar) % 1 })
+        const B = this.reach('breath'), U = this.reach('breath', this.usual.breath), x = this.r(), by = this.pick([-5, -3, 3, 5]), of = q => { const a = this.nearest(q.low + Math.floor(x * (q.high - q.low + 1)), q.low, q.high); return [a, this.nearest(a + by, q.low, q.high)] }
+        const [first, near] = of(B), [a, b] = of(U), two = chordSecs > 5 && a !== b && this.r() < 0.5, second = near !== first ? near : [-by, 2 * by, -2 * by].map(d => this.nearest(first + d, B.low, B.high)).find(m => m !== first), hold = Math.min(5, two ? chordSecs / 2 : chordSecs * 0.8) // the dice fall as they would for the usual instrument
+        add('breath', { midi: first, vel: A.vel, level: 1, hold, step: place }); if (two && second === undefined) this.imperfect('breath', {}, loose, g); else if (two) add('breath', { midi: second, vel: A.vel * 0.85, level: 1, hold, after: chordSecs / 2, step: (place + this.chordTicks / 2 / this.bar) % 1 })
       }
     }
     if (this.chop && this.chordTicks - this.chordLeft >= Math.round(this.chordTicks * this.chop.from)) { // each slice carries on where the recording would have got to
@@ -876,10 +902,10 @@ export class Composer {
       if (s) add('perc', { hit: s.kind, vel: s.loud * l.vel * (0.88 + 0.12 * this.r()), level: drums, step: i / l.steps.length })
     }
     if (gap || tune?.carrier === 'bass') { /* nothing: the bass waits with the drum, or it has the riff */ } else if (d > 0.35) { // the bass locks to the drum: exactly on its steps, each note stopped short
-      if (this.bassLine.includes(k)) { const fifth = k > 8 && this.chord.includes(mod(this.chord[0] + 7, 12)) && this.r() < 0.25 ? 7 : 0; add('bass', { midi: 28 + mod(this.chord[0] - 28, 12) + fifth, vel: k === 0 ? 0.95 : 0.75, after: 0, damp: RULES.punch.bass, step: place }) }
+      if (this.bassLine.includes(k)) { const fifth = k > 8 && this.chord.includes(mod(this.chord[0] + 7, 12)) && this.r() < 0.25 ? 7 : 0; add('bass', { midi: this.root() + fifth, vel: k === 0 ? 0.95 : 0.75, after: 0, damp: RULES.punch.bass, step: place }) }
     } else if (k === 0 || (B.bass[k] && e > 0.45 && f < 0.5)) {
-      let root = 28 + mod(this.chord[0] - 28, 12), add2 = k === 0 ? 0 : B.bassNote[k]
-      if (add2 === 7 && !this.chord.includes(mod(root + 7, 12))) add2 = 0
+      let root = this.root(), add2 = k === 0 ? 0 : B.bassNote[k]
+      if ((add2 === 7 && !this.chord.includes(mod(root + 7, 12))) || root + add2 > this.deep().top) add2 = 0
       add('bass', { midi: root + add2, vel: (k === 0 ? 1 : 0.6) * (1 - 0.3 * f), step: place })
     }
     const hit = (kind, vel) => add('perc', { hit: kind, vel, step: place }), kinds = RULES.kits.kinds[this.kit], thing = (x, vel) => add('perc', { voice: this.kit, hit: kinds[Math.floor(x * kinds.length)], vel, step: place })

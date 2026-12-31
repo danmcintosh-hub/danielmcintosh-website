@@ -2,36 +2,10 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#0b0c13">
-<title>Power Trio</title>
-<meta name="claude:search" content="Endless generated acoustic music for focus. Press Play and recorded acoustic sounds (piano, plucked strings, mallets, bowed strings, flute, clarinet, horn, saxophone, percussion, and everyday objects such as glasses, bells, typewriters and keys) weave short patterns over slowly changing chords. A plain dark page where the music drifts by as a moving score of soft coloured dots, a band for each instrument, lowest at the bottom; and a New piece button. Also: generative music, ambient music player.">
-<style>
-  :root { color-scheme: dark; --ink: #dcd8d0; --dim: #8d8b90; --ground: #0b0c13; --key: #ffffff14; }
-  * { box-sizing: border-box; }
-  html { background: var(--ground); }
-  body { margin: 0; min-height: 100dvh; color: var(--ink); font: 16px/1.4 ui-rounded, "Avenir Next", system-ui, sans-serif; display: grid; grid-template-rows: 1fr auto 1fr; justify-items: center; gap: 20px; padding: calc(20px + env(safe-area-inset-top)) 16px calc(20px + env(safe-area-inset-bottom)); }
-  #view { position: fixed; inset: 0; width: 100%; height: 100%; z-index: -1; pointer-events: none; }
-  button { font: inherit; color: inherit; background: var(--key); border: 0; cursor: pointer; -webkit-tap-highlight-color: transparent; }
-  button:focus-visible { outline: 2px solid var(--ink); outline-offset: 4px; }
-  #play { grid-row: 2; width: 96px; height: 96px; border-radius: 50%; font-size: 17px; background: #1b1c24; }
-  .begun #play { width: auto; min-width: 76px; height: 44px; border-radius: 22px; font-size: 14px; padding: 10px 14px; background: var(--key); }
-  #play:disabled { color: var(--dim); cursor: default; }
-  .low { grid-row: 3; align-self: end; display: flex; flex-direction: column; align-items: center; gap: 12px; transition: opacity .3s; }
-  .idle .low { opacity: 0; pointer-events: none; transition-duration: 1.5s; } .idle { cursor: none; }
-  .foot { color: var(--dim); font-size: 14px; display: flex; align-items: center; gap: 12px; font-variant-numeric: tabular-nums; }
-  .credit { margin: 0; color: var(--dim); font-size: 12px; text-align: center; max-width: 62ch; text-wrap: balance; }
-  @media (max-height: 500px) { .low { flex-direction: row; } .credit { text-align: left; } body { padding-bottom: calc(8px + env(safe-area-inset-bottom)); } }
-  #fresh { padding: 10px 14px; border-radius: 22px; color: var(--ink); min-height: 44px; } #fresh:disabled { opacity: .5; }
-</style>
+<title>Driftwood</title>
+<link rel="canonical" href="https://danielmcintosh.net/driftwood/">
+<script>location.replace('/driftwood/' + location.hash)</script>
+<meta http-equiv="refresh" content="0; url=/driftwood/">
 </head>
-<body>
-<canvas id="view" aria-hidden="true"></canvas>
-<button id="play" disabled>Loading</button>
-<div class="low">
-<div class="foot" id="foot"><span id="name"></span><button id="fresh" disabled>New piece</button></div>
-<p class="credit">Instruments: VCSL and VSCO 2 Community Edition. Everyday objects: Freesound.</p>
-</div>
-<script type="module" src="main.js"></script>
-</body>
+<body><p>This page has moved to <a href="/driftwood/">Driftwood</a>.</p></body>
 </html>
