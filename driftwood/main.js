@@ -5,7 +5,7 @@ const AHEAD = 4 // seconds of music worked out in advance, for the picture and f
 const LEAD = { near: 1.5, slip: 0.6, times: 3, careful: 60 } // but the notes are handed to the browser only this many seconds before they sound while the page is in view, since every note it holds costs it work; a hidden page, whose timer runs slow, gets them all at once. If the timer comes this late (seconds) while in view, the phone was held up: for the next minute the notes are handed over earlier, by this many times the hold-up
 const PACE = { full: 0.03, slow: 0.062, behind: 60, heavy: 12, waits: [30, 60, 120, 240, 480], settled: 60 } // the picture: seconds between drawings, usually and when the phone is falling behind; it is behind when the browser offers to draw this seldom (thousandths of a second apart) or one drawing takes this long; and how long it then draws slowly before trying full speed again, longer each time it has to go back
 // Every instrument has a band and a colour of its own. These are where the colours start from: they drift all the time (see DRIFT).
-const COLOURS = { tape: '#e5718f', drum: '#d0694a', tap: '#cfc8bd', bass: '#7d6cf0', cello: '#4fc4b4', piano: '#f0c27a', marimba: '#f0976a', fluteshort: '#eab0d0', clarinetshort: '#d9a0e6', hornshort: '#e6b890', zither: '#e8a0a0', psaltery: '#a8e8c8', breath: '#7fb0e8', harp: '#9fd6a8', kalimba: '#c6dc62', vibes: '#f2e58c', bowed: '#b795f2', clink: '#bfe6f2' }
+const COLOURS = { tape: '#e5718f', drum: '#d0694a', tap: '#cfc8bd', bass: '#7d6cf0', cello: '#4fc4b4', piano: '#f0c27a', marimba: '#f0976a', fluteshort: '#eab0d0', clarinetshort: '#d9a0e6', hornshort: '#e6b890', zither: '#e8a0a0', psaltery: '#a8e8c8', breath: '#7fb0e8', harp: '#9fd6a8', kalimba: '#c6dc62', vibes: '#f2e58c', bowed: '#b795f2', clink: '#bfe6f2', strings: '#e88fdc', organ: '#7fdfe6', harmonica: '#a6e07a', bassoonshort: '#d6b36a' }
 const DRIFT = { minutes: 15, arc: 170, every: 0.25, ground: [0.19, 0.042], apart: 150 } // minutes for the palette to go once round the colour wheel; how much of the wheel it covers at any moment, in degrees; seconds between one colour being redrawn and the next; and how light and how strong the dark background is, and how far round the wheel from the middle of the palette
 const HEIGHTS = { kick: 0, low: 0.08, slap: 0.26, slap2: 0.24, snare: 0.3, rim: 0.34, shakeSlap: 0.86, guiroHit: 0.82, tsk: 0.9, box: 0.3, log: 0.36, conga: 0.4, congaMute: 0.44, slit0: 0.42, slit1: 0.48, slit2: 0.54, slit3: 0.6, bongoLow: 0.52, quinto: 0.58, bongoMute: 0.62, bongoHigh: 0.68, drawer: 0.4, tap: 0.74, wood: 0.8, scrape: 0.84, rub: 0.88, shakeDown: 0.95, shakeUp: 1 } // drums have no notes, so roughly low to high; the everyday things not named sit at 0.76
 const $ = id => document.getElementById(id)
@@ -111,7 +111,7 @@ function drift(wall) { // one colour at a time, a step too small to see, so the 
   turned = wall; if (turn === NAMES.length) paintGround(); else tint(NAMES[turn]); turn = (turn + 1) % (NAMES.length + 1)
 }
 NAMES.forEach(tint); paintGround()
-const between = x => Math.max(0, Math.min(1, x)), range = (part, voice) => part === 'bass' ? { low: 28, high: 51 } : composer.reach(part, voice)
+const between = x => Math.max(0, Math.min(1, x)), range = (part, voice) => part === 'bass' ? { low: composer.deep().low, high: composer.deep().top } : composer.reach(part, voice)
 function band(part) { let b = bands.get(part); if (!b) bands.set(part, b = { until: 0 }); return b }
 function newScore() { // the last piece's notes fade away where they are
   if (notes.length) old.push({ notes, bands, left: 1 }); notes = []; bands = new Map()
@@ -187,7 +187,7 @@ async function go(s, minute = 0, start = true) { // the piece playing carries on
 $('fresh').onclick = () => go(newSeed())
 addEventListener('hashchange', () => { const a = asked(); if (a.seed && (a.seed !== seed || a.from !== from)) go(a.seed, a.from, playing) }) // a piece and minute typed into the address
 document.addEventListener('visibilitychange', () => { filled = 0; if (document.hidden) fill(); else if (playing && ctx.state !== 'running') ctx.resume() }) // as the page is hidden, hand over everything worked out so far, before its timer slows
-if ('mediaSession' in navigator) { navigator.mediaSession.setActionHandler('play', play); navigator.mediaSession.setActionHandler('pause', pause); if (window.MediaMetadata) navigator.mediaSession.metadata = new MediaMetadata({ title: 'Power Trio' }) }
+if ('mediaSession' in navigator) { navigator.mediaSession.setActionHandler('play', play); navigator.mediaSession.setActionHandler('pause', pause); if (window.MediaMetadata) navigator.mediaSession.metadata = new MediaMetadata({ title: 'Driftwood' }) }
 
 ctx = new Ctx({ latencyHint: 'playback' }); { const a = asked(); seed = a.seed || newSeed(); from = a.seed ? a.from : 0 } draw()
 try {

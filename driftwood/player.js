@@ -6,6 +6,8 @@ export const MIX = { // volume, how much echoing room, top of its brightness (Hz
   harp:    { vol: 0.46, room: 0.40, bright: 7000 },
   kalimba: { vol: 0.42, room: 0.45, bright: 5500 },
   bass:    { vol: 0.68, room: 0.10, bright: 2500 },
+  bowbass: { vol: 0.62, room: 0.10, bright: 2500 }, // a bowed double bass, short strokes
+  tuba:    { vol: 0.70, room: 0.12, bright: 2200 },
   cello:   { vol: 0.34, room: 0.50, bright: 3000 },
   bowed:   { vol: 0.22, room: 0.70, bright: 6000 },
   zither:  { vol: 0.58, room: 0.40, bright: 6000 },
@@ -29,6 +31,13 @@ export const MIX = { // volume, how much echoing room, top of its brightness (Hz
   desk:    { vol: 0.42, room: 0.20, bright: 7000 },
   kitchen: { vol: 0.42, room: 0.25, bright: 6500 },
   pocket:  { vol: 0.42, room: 0.25, bright: 6000 },
+  strings: { vol: 0.37, room: 0.45, bright: 5000 }, // short bowed strings
+  organ:   { vol: 0.36, room: 0.50, bright: 3500 },
+  harmonica:    { vol: 0.52, room: 0.50, bright: 3500 },
+  bassoonshort: { vol: 0.35, room: 0.45, bright: 3200 },
+  viola:   { vol: 0.25, room: 0.55, bright: 3500 },
+  bassoon: { vol: 0.33, room: 0.60, bright: 2600 },
+  trumpet: { vol: 0.36, room: 0.70, bright: 3500 }, // with a mute in
   perc:    { vol: 0.42, room: 0.22, bright: 8000 },
   drum:    { vol: 0.6, room: 0.04, bright: 9000 }, // the hard hits of a drive: nearly dry
   tape:    { vol: 0.85, room: 0.3, bright: 9000 }, // the loops of tape (the instruments on them already have their own volume)
@@ -55,6 +64,12 @@ const HITS = { conga: /Conga_HitN/, congaMute: /Conga_HitFM/, quinto: /Quinto_Hi
 export const HIT_VOLUME = { conga: 1.55, congaMute: 1.2, quinto: 1.3, bongoHigh: 1.05, bongoLow: 1.2, bongoMute: 0.9, slit0: 1.15, slit1: 1.15, slit2: 1.15, slit3: 1.15,
   kick: 1.8, low: 1.5, slap: 1.1, slap2: 0.6, snare: 0.6, rim: 0.8, shakeSlap: 1.1, guiroHit: 0.12, tsk: 0.32, tap: 0.5, shakeDown: 0.35, shakeUp: 0.25, wood: 0.3, log: 0.55, scrape: 0.22, rub: 0.35, box: 0.5,
   key: 0.55, shutter: 0.85, tick: 0.42, snip: 0.42, fork: 0.7, spoon: 1.6, drawer: 0.6, drip: 0.7, keyring: 0.95, coin: 0.42, zip: 0.4 }
+const SPEAKS = { bowbass: 0.033, tuba: 0.033 } // a bowed bass or a tuba takes longer to speak than a plucked string, so each of their notes is begun early: enough to be at six tenths of its loudest this many seconds after its time, as the plucked bass is
+function speaks(d, from, rate) { // seconds a recording takes, from its start, to reach six tenths of its loudest (within its first half second)
+  const W = Math.round(0.006 * rate), end = Math.min(d.length - W, from + Math.round(0.5 * rate)), env = []; for (let i = from; i < end; i += W >> 1) { let t = 0; for (let j = i; j < i + W; j++) t += d[j] * d[j]; env.push(t) }
+  const peak = Math.max(...env); return Math.max(0, env.findIndex(e => e >= 0.36 * peak)) * (W >> 1) / rate
+}
+const STOPPED = { organ: 1.3, harmonica: 1.3 } // their volumes above are right for long chords; a note stopped short needs a little more to be heard among plucks
 const SLICE_VOLUME = { cello: 1.7, bowed: 2.4, psalterybow: 2.4, glass: 2.4, piano: 2.2 } // short slices need lifting to be noticed
 
 const WORN = { low: 320, high: 1300, lift: { marimba: 0.3, psaltery: 0.2 } } // a worn instrument keeps only what lies between (Hz); two need a little more volume to make up for it
@@ -73,11 +88,11 @@ export async function openBank(ctx) {
       while (next < all.length && !failed) {
         const s = all[next++]; await turn(); let b; try { b = await ctx.decodeAudioData(file.slice(s.at, s.at + s.n)) } catch (e) { failed = true; throw e } finally { over() }
         const d = b.getChannelData(0); let i = 0; while (i < d.length && Math.abs(d[i]) < 0.004) i++
-        ready.push([s, b, Math.max(0, i / b.sampleRate - 0.003)]); tick()
+        const start = Math.max(0, i / b.sampleRate - 0.003); ready.push([s, b, start, k in SPEAKS ? speaks(d, Math.round(start * b.sampleRate), b.sampleRate) : 0]); tick()
       }
     }
     await Promise.all(Array.from({ length: 4 }, worker))
-    for (const [s, b, start] of ready) { s.start = start; s.buffer = b; s.rev = null } // all at once: a half-arrived instrument would play the wrong recordings, stretched
+    for (const [s, b, start, slow] of ready) { s.start = start; s.buffer = b; s.rev = null; s.slow = slow } // all at once: a half-arrived instrument would play the wrong recordings, stretched
   }
   const drop = k => { for (const s of list[k]) s.buffer = s.rev = null; delete got[k] }
   return { list,
@@ -213,12 +228,13 @@ export class Player {
     if (!ready.length || !MIX[voice]) return void this.missed++ // its recordings aren't here (yet): the music goes on without this note
     const s = kept ? kept.s : n.hit ? this.choose(ready, n.hit) : this.choose(ready, voice + n.midi, n.midi, n.ring ? 3 : 1.2)
     const stray = kept ? kept.stray : Math.random() - 0.5, rate = n.hit ? (1 + stray * 0.06) * (n.hit === 'kick' && n.punch ? PUNCH.deep : 1) : 2 ** ((n.midi - s.m + stray * 0.05 + (n.cents ?? 0) / 100) / 12), worn = n.worn ?? 0
+    if (s.slow && !n.cut) when = Math.max(0, when - Math.max(0, s.slow - SPEAKS[voice]) / rate) // begun early, to speak on time
     if (n.take && !kept) { this.takes.set(n.take, { s, stray }); if (this.takes.size > 60) this.takes.delete(this.takes.keys().next().value) }
     const src = ctx.createBufferSource(), amp = ctx.createGain()
     src.buffer = n.back ? s.rev ??= backwards(ctx, s.buffer) : s.buffer; src.playbackRate.value = rate
     let hz = n.punch ? MIX.drum.bright : MIX[voice].bright * (0.3 + 0.7 * (n.bright ?? 0.21 + 0.79 * n.vel)) // how bright: a soft note is duller
     if (worn) hz *= Math.min(1, WORN.high / hz) ** worn // duller still
-    const v = n.vel * (n.gain ?? 1) * (n.hit ? HIT_VOLUME[n.hit] : 1) * (n.ring ? 1.7 : 1) * (n.cut ? (n.stutter ? (n.hit ? 1.5 : 1.9) : SLICE_VOLUME[voice] ?? 2) : 1) * (1 + (WORN.lift[voice] ?? 0) * worn), full = (s.buffer.duration - s.start) / rate
+    const v = n.vel * (n.gain ?? 1) * (n.hit ? HIT_VOLUME[n.hit] : 1) * (n.ring ? 1.7 : 1) * (n.cut ? (n.stutter ? (n.hit ? 1.5 : 1.9) : SLICE_VOLUME[voice] ?? 2) : 1) * (1 + (WORN.lift[voice] ?? 0) * worn) * (n.damp ? STOPPED[voice] ?? 1 : 1), full = (s.buffer.duration - s.start) / rate
     let from = s.start, begin = when
     if (n.back) { // played backwards for this long, so that it swells up to its sharp front, which lands exactly at the end
       const have = Math.min(n.cut, (s.buffer.duration - s.start) / rate), end = when + n.cut; begin = end - have; from = s.buffer.duration - s.start - have * rate
