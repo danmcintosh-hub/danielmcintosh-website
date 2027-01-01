@@ -80,6 +80,19 @@ export const RULES = {
     things: { desk: { back: 'shutter', hat: 'tick' }, kitchen: { back: 'drawer', hat: 'fork' }, pocket: { back: 'keyring', hat: 'coin' } }, // a piece with everyday things uses them for both
     bass: 0.4,                     // seconds a bass note sounds before it is stopped, so bass and drum leave each other room
   },
+  beats: {                         // where the low drum falls: each steady-drum drive picks one kind, and one row of it. One letter for each of the bar's 16 steps: X a full hit, x a lighter one. Always one on beat one; the backbeat stays on two and four and the ticks never stop, so all of them dance
+    plain: 0.5,                    // chance of the plain four when the drive before had something else; never the same kind twice running, so about a third of drives have it
+    swap: 0.35,                    // chance that a drive moves to another kind at its peak, as a phrase begins
+    close: 3, dip: 0.6, light: 0.7, // a hit this few steps or fewer after the last, or a light one, pushes the rest down by only this share of the usual, so the music comes back up between; and how hard a light one is
+    turn: 2,                       // the last bar of every this many phrases has the row's own small change
+    kinds: {
+      plain:   { rows: ['X...X...X...X...'] },                                                             // four to the floor
+      push:    { rows: ['X...X...X..xX...', 'X...X..xX...X...', 'X...X...X...X.x.'], turns: ['X...X..xX..xX.x.', 'X...X...X.x.X.x.'], bass: [[0, 6, 8, 11], [0, 3, 8, 11], [0, 7, 8, 14]] }, // the same, with an extra hit leaning into a beat
+      broken:  { rows: ['X.....X...X.....', 'X..x......X.....', 'X......x..X.....', 'X.....X...X..x..'], turns: ['X..x..X...X..x..', 'X.....X...X...x.'], bass: [[0, 6, 10], [0, 6, 10, 14], [0, 3, 10]] }, // on one, then between the beats
+      twostep: { rows: ['X.........X.....', 'X.........X...x.', 'X.....x...X.....'], turns: ['X.....x...X..x..'], bass: [[0, 7, 10], [0, 3, 10], [0, 10, 14]], ticks: [[5, 13], [3, 9], [5, 9, 13]] }, // few low drums, and skipping ticks between
+      rolling: { rows: ['X..x..X.X..x..X.', 'X..X..X.X.....x.', 'X..x..X...X.x...'], turns: ['X..X..X..X..X.x.'], bass: [[0, 3, 6, 8, 11, 14], [0, 3, 6, 11], [0, 6, 8, 14]] }, // threes across the beat: three, three, two
+    },
+  },
   drops: {                         // in some steady-drum drives the drum is held back and slams in, and now and then it drops out with the bass for a moment and slams back
     chance: 0.5, run: 2,           // about half of them; never more than this many drives alike in a row
     arrive: 0.5,                   // the drum is held back until the drive has come this far
@@ -253,6 +266,7 @@ export class Composer {
     this.f = random(seed ^ 0x2545f491); this.solos = []; this.lastQuiet = { solo: false, run: 0 } // and for the phrases and solos
     this.p = random(seed ^ 0x3c6ef372); this.hop = { to: 0, at: {} }; this.jumps = new Map() // and for left and right
     this.v = random(seed ^ 0x1b873593); this.lastSnare = null // and for which sounds a drive's backbeat has
+    this.bt = random(seed ^ 0x243097b2); this.lastBeat = null; this.turns = 0 // and for where its low drum falls. (This number was picked so that 1001 at 3 minutes and 1002 at 7, which the owner's open questions about the drums point into, keep the plain four)
     this.tp = random(seed ^ 0x85ebca6b); this.tapes = []; this.tapeId = 0; this.tapeSpell = null; this.tapeAt = RULES.tape.notBefore // and for the loops of tape
     this.rf = random(seed ^ 0x7f4a7c15); this.riffs = []; for (let n = RULES.riff.count[Math.floor(this.rf() * RULES.riff.count.length)]; n > 0; n--) this.riffs.push(this.newRiff()) // and for the riffs: this piece's own, made once
     this.theme = 0; this.playing = null; this.riffLevel = 0; this.riffSpell = { on: true, to: RULES.riff.on[0] + this.rf() * (RULES.riff.on[1] - RULES.riff.on[0]) }
@@ -568,6 +582,7 @@ export class Composer {
       this.lastDrops = { yes, run: L.yes === yes ? L.run + 1 : 1 }; this.groove = { back: this.pick(P.backs), hat: this.pick(P.hats) }
       const of = l => l[Math.floor(this.v() * l.length)], snare = of(Object.keys(P.snares).filter(x => x !== this.lastSnare)), swap = this.v() < P.swap // never the same backbeat sound two drives running
       Object.assign(this.groove, { snare, second: swap ? of(Object.keys(P.snares).filter(x => x !== snare)) : null, tick: of(Object.keys(P.ticks)), swell: this.v() < P.swell }); this.lastSnare = this.groove.second ?? snare
+      this.newLow()
       Object.assign(w, { drops: yes, slammed: false, gaps: 0, wait: 0 })
     }
   }
@@ -785,12 +800,31 @@ export class Composer {
   }
 
   snare() { const G = this.groove, P = RULES.punch; return P.snares[G.second && this.time / 60 >= this.wave.peak ? G.second : G.snare] } // this drive's backbeat sounds, now
+  newLow() { // the kind of beat for this drive's low drum, and perhaps another from its peak on
+    const B = RULES.beats, G = this.groove, of = l => l[Math.floor(this.bt() * l.length)], others = Object.keys(B.kinds).filter(k => k !== 'plain')
+    const make = not => { const plain = this.bt() < B.plain, kind = plain && not !== 'plain' ? 'plain' : of(others.filter(k => k !== not)), K = B.kinds[kind]; return { kind, row: of(K.rows), turn: of(K.turns ?? K.rows), bass: K.bass && of(K.bass), ticks: K.ticks ? of(K.ticks) : [] } }
+    G.low = make(this.lastBeat); const swap = this.bt() < B.swap, next = make(G.low.kind); G.nextLow = swap ? next : null; this.lastBeat = (G.nextLow ?? G.low).kind
+  }
+  lowDrum(k, d, gap, bassFree, length, put) { // the low drum and bass of a drive whose beat is not the plain four, in place of the usual ones
+    const P = RULES.punch, B = RULES.beats, G = this.groove, L = G.low, last = this.chordTicks >= 32 && this.chordLeft <= 16 && this.turns % B.turn === 0
+    const row = last ? L.turn : L.row, c = row[k]; if (gap || d <= 0) return
+    if (c !== '.') {
+      let since = 1; while (row[mod(k - since, 16)] === '.') since++
+      const hard = c === 'X' ? (k === 0 ? 1 : 0.9) : B.light, small = c === 'x' || since <= B.close
+      put('perc', { hit: 'kick', vel: hard * d, punch: P.kick, duck: P.dip * d * (small && k !== 0 ? B.dip : 1) }); put('perc', { hit: 'rim', vel: 0.45 * hard * d, punch: P.back, mid: true })
+    }
+    if (L.ticks.includes(k) && !G.hat.includes(k)) for (const [x, v] of P.ticks[G.tick].slice(0, 2).map((x, i) => [x, i ? 0.35 : 0.45])) put('perc', { hit: Array.isArray(x) ? x[0] : x, ...(Array.isArray(x) && { gain: x[1] }), vel: v * d, after: this.bt() * 0.009 })
+    if (bassFree && d > 0.35 && L.bass.includes(k)) {
+      const next = L.bass[(L.bass.indexOf(k) + 1) % L.bass.length], fifth = k > 8 && this.chord.includes(mod(this.chord[0] + 7, 12)) && this.bt() < 0.25 ? 7 : 0
+      put('bass', { midi: this.root() + fifth, vel: k === 0 ? 0.95 : 0.75, damp: Math.min(P.bass, mod(next - k, 16) * length * 0.95) })
+    }
+  }
   drive(k, g, d, slam, add, place, length) { // four even beats to the bar; g is how far the drive has come, d how far its drum has
     const P = RULES.punch, G = this.groove, things = this.kit && P.things[this.kit], beat = k % 4, S = this.snare(), T = P.ticks[G.tick]
     const full = Math.max(clamp((g - 0.45) / 0.55, 0, 1), d > g ? 1 : 0) // the backbeat joins late in a build-up, or all at once after a slam
     const hit = (kind, vel, level, punch) => add('perc', { hit: kind, vel, level, step: place, ...(punch && { punch, after: 0 }) })
     const thing = (kind, vel, level, punch) => add('perc', { voice: this.kit, hit: kind, vel, level, step: place, ...(punch && { punch, after: 0 }) })
-    if (beat === 0 && d > 0) { add('perc', { hit: 'kick', vel: k === 0 ? 1 : 0.9, level: d, after: 0, punch: P.kick, duck: P.dip * d, step: place }); add('perc', { hit: 'rim', vel: 0.45, level: d, after: 0, punch: P.back, mid: true, step: place }) } // a hard knock on top, for small speakers
+    if (beat === 0 && d > 0) { add('perc', { usual: true, hit: 'kick', vel: k === 0 ? 1 : 0.9, level: d, after: 0, punch: P.kick, duck: P.dip * d, step: place }); add('perc', { usual: true, hit: 'rim', vel: 0.45, level: d, after: 0, punch: P.back, mid: true, step: place }) } // a hard knock on top, for small speakers
     if (slam) { hit('low', 1, 1, P.back); hit(S[0], 1, 1, P.back) } // back all at once
     if (d > 0 && G.back.includes(k)) { // the backbeat: this drive's own sounds, and one of the piece's everyday things with them
       const v = k % 8 === 4 ? 1 : 0.55; hit(S[0], v, d * full, P.back); hit(S[1], v, d * full); if (things) thing(things.back, 0.8 * v, d * full, P.back)
@@ -819,6 +853,7 @@ export class Composer {
     if (newChord) {
       this.nextChord(); this.barStep = 0; this.newAccents(); this.planTouches(f > 0.3 || g > 0.3)
       if (this.tick > 0 && !lone && --this.sceneIn <= 0) { this.newScene(); this.sceneIn = this.pick(RULES.scenes) } // on a clock of its own; nobody comes or goes during a solo
+      this.turns++; if (this.groove?.nextLow && start / 60 >= this.wave.peak) { this.groove.low = this.groove.nextLow; this.groove.nextLow = null }
       const w = this.wave; this.slam = !!this.gap; if (this.slam && !w.slammed) { w.slammed = true; w.wait = this.int(...RULES.drops.apart) } // a phrase that follows a gap begins with a slam
       this.gap = this.planGap(); if (this.gap && w.slammed) w.wait = this.int(...RULES.drops.apart)
     }
@@ -902,7 +937,7 @@ export class Composer {
       if (s) add('perc', { hit: s.kind, vel: s.loud * l.vel * (0.88 + 0.12 * this.r()), level: drums, step: i / l.steps.length })
     }
     if (gap || tune?.carrier === 'bass') { /* nothing: the bass waits with the drum, or it has the riff */ } else if (d > 0.35) { // the bass locks to the drum: exactly on its steps, each note stopped short
-      if (this.bassLine.includes(k)) { const fifth = k > 8 && this.chord.includes(mod(this.chord[0] + 7, 12)) && this.r() < 0.25 ? 7 : 0; add('bass', { midi: this.root() + fifth, vel: k === 0 ? 0.95 : 0.75, after: 0, damp: RULES.punch.bass, step: place }) }
+      if (this.bassLine.includes(k)) { const fifth = k > 8 && this.chord.includes(mod(this.chord[0] + 7, 12)) && this.r() < 0.25 ? 7 : 0; add('bass', { usual: true, midi: this.root() + fifth, vel: k === 0 ? 0.95 : 0.75, after: 0, damp: RULES.punch.bass, step: place }) }
     } else if (k === 0 || (B.bass[k] && e > 0.45 && f < 0.5)) {
       let root = this.root(), add2 = k === 0 ? 0 : B.bassNote[k]
       if ((add2 === 7 && !this.chord.includes(mod(root + 7, 12))) || root + add2 > this.deep().top) add2 = 0
@@ -927,7 +962,13 @@ export class Composer {
     this.spin(start, length, newChord, g, drums, add, tapes, ends)
     if (start >= this.hop.to) this.newHop()
     for (const n of notes) n.pan = this.place(n, notes)
-    this.told = { gap, d, slam: this.slam && newChord } // for the note test
+    const low = d > 0 && !this.mute ? this.groove.low : null
+    if (low && low.kind !== 'plain') { // another beat: the plain four and its bass are worked out all the same and then taken away, so every other note falls as it always did
+      for (let i = notes.length - 1; i >= 0; i--) if (notes[i].usual) notes.splice(i, 1)
+      this.lowDrum(k, d, gap, tune?.carrier !== 'bass', length, (part, { after = 0, ...o }) => { const vel = o.vel * (part === 'bass' ? this.level.bass : 1) * hush(part), pan = o.hit && o.hit !== 'kick' && !o.mid ? clamp(RULES.places.hits[o.hit], -RULES.places.most, RULES.places.most) : 0; if (vel > 0.03) notes.push({ part, ...(this.voice[part] && { voice: this.voice[part] }), step: place, ...o, vel, at: start + after, pan }) })
+    }
+    for (const n of notes) delete n.usual
+    this.told = { gap, d, low, place, slam: this.slam && newChord } // for the note test
     this.slam = false; this.tick++; this.chordLeft--; this.barStep = (this.barStep + 1) % this.bar; this.time += length
     return { time: start, length, notes, ...(tapes.length && { tapes }), ...(ends.length && { ends }) } // tapes: loops to record now; ends: loops to stop
   }
