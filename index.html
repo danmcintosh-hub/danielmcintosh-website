@@ -8,9 +8,9 @@
 <title>Daniel McIntosh</title>
 <meta name="description" content="Daniel McIntosh, FNP-C. Personal site, coming soon.">
 <style>
-  :root { color-scheme: light dark; --ground: #e9ecee; --ink: #1a1c26; --muted: #565c69; --line: #c9cfd4; }
+  :root { color-scheme: light dark; --ground: #e9ecee; --ink: #1a1c26; --muted: #565c69; --line: #c9cfd4; --band: #b8345a; }
   @media (prefers-color-scheme: dark) {
-    :root { --ground: #12141c; --ink: #e2dfd8; --muted: #9a9ba4; --line: #2b2e3a; }
+    :root { --ground: #12141c; --ink: #e2dfd8; --muted: #9a9ba4; --line: #2b2e3a; --band: #e5718f; }
   }
   * { box-sizing: border-box; margin: 0; }
   html { background: var(--ground); -webkit-text-size-adjust: 100%; }
@@ -45,6 +45,17 @@
   .about { display: block; margin-top: .4rem; max-width: 32rem; color: #a9a7ab; text-wrap: pretty; }
   .trio:hover .name { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: .2em; }
   @media (prefers-reduced-motion: reduce) { .score { animation: none; } }
+
+  /* My Band: the name knocked out of a solid block, so the page shows through */
+  .band {
+    display: block; border-radius: 1.25rem; padding: 1.5rem;
+    background: var(--band); color: var(--ground); text-decoration: none;
+  }
+  .band:focus-visible { outline: 3px solid var(--ink); outline-offset: 4px; }
+  .band-name { display: block; font-size: min(8vw, 4.25rem); font-weight: 800; line-height: 1; letter-spacing: -.04em; text-wrap: balance; }
+  @media (min-width: 48rem) { .band-name { font-size: min(6.75vw, 4.25rem); } }
+  .band:hover .band-name { text-decoration: underline; text-decoration-thickness: .05em; text-underline-offset: .12em; }
+  .note { margin-top: 1rem; max-width: 32rem; color: var(--muted); text-wrap: pretty; }
 
   footer { margin-top: auto; max-width: 40rem; font-size: .875rem; color: var(--muted); text-wrap: pretty; }
 </style>
@@ -92,6 +103,15 @@
       </svg>
       <span class="words"><span class="name">Driftwood</span> <span class="about">Endless generated music for focus, played on recorded acoustic instruments and everyday objects.</span></span>
     </a>
+  </section>
+  <section aria-labelledby="band">
+    <h2 id="band">My Band</h2>
+    <div>
+      <!-- http on purpose: switch to https once the band site's certificate is working -->
+      <a class="band" href="http://theknockoutfits.com/"><span class="band-name">The Knockout Fits</span></a>
+      <!-- When the first release is out, replace this line with a list of releases, newest first. -->
+      <p class="note">Original music. Releases will be listed here as they come out.</p>
+    </div>
   </section>
 </main>
 <footer>This is a personal site. It isn't affiliated with any employer and can't answer medical questions.</footer>
