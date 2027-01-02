@@ -21,6 +21,9 @@
     max-width: 60rem; margin: 0 auto;
     padding: clamp(2.5rem, 10vh, 6.5rem) max(1.25rem, env(safe-area-inset-right)) 2rem max(1.25rem, env(safe-area-inset-left));
   }
+  header { display: flex; flex-wrap: wrap-reverse; align-items: center; justify-content: space-between; gap: 2rem; }
+  header > div { flex: 1 1 24rem; }
+  .photo { display: block; width: clamp(8rem, 24vw, 11rem); height: auto; border-radius: 50%; }
   h1 { font-size: clamp(2.6rem, 9vw, 5rem); font-weight: 600; line-height: 1; letter-spacing: -.035em; text-wrap: balance; }
   .role { list-style: none; padding: 0; margin-top: 1rem; font-size: 1.25rem; line-height: 1.4; }
   .intro { margin-top: 1rem; max-width: 34rem; color: var(--muted); text-wrap: pretty; }
@@ -55,6 +58,11 @@
   .band-name { display: block; font-size: min(8vw, 4.25rem); font-weight: 800; line-height: 1; letter-spacing: -.04em; text-wrap: balance; }
   @media (min-width: 48rem) { .band-name { font-size: min(6.75vw, 4.25rem); } }
   .band:hover .band-name { text-decoration: underline; text-decoration-thickness: .05em; text-underline-offset: .12em; }
+  /* Career */
+  .career p { max-width: 32rem; text-wrap: pretty; }
+  .links { list-style: none; padding: 0; margin-top: .75rem; }
+  .links a { color: inherit; font-weight: 600; text-underline-offset: .2em; }
+  .links a:focus-visible { outline: 3px solid var(--ink); outline-offset: 4px; }
   .note { margin-top: 1rem; max-width: 32rem; color: var(--muted); text-wrap: pretty; }
 
   footer { margin-top: auto; max-width: 40rem; font-size: .875rem; color: var(--muted); text-wrap: pretty; }
@@ -62,6 +70,7 @@
 </head>
 <body>
 <header>
+  <div>
   <h1>Daniel McIntosh</h1>
   <ul class="role">
     <li>Nurse Practitioner</li>
@@ -69,6 +78,8 @@
     <li>App Designer</li>
   </ul>
   <p class="intro">A personal site is on the way, with things I've built and where to find me online.</p>
+  </div>
+  <img class="photo" src="/daniel-mcintosh.jpg" width="360" height="360" alt="Daniel McIntosh, smiling, in glasses and a navy sweater">
 </header>
 <main>
   <section aria-labelledby="music">
@@ -111,6 +122,15 @@
       <a class="band" href="http://theknockoutfits.com/"><span class="band-name">The Knockout Fits</span></a>
       <!-- When the first release is out, replace this line with a list of releases, newest first. -->
       <p class="note">Original music. Releases will be listed here as they come out.</p>
+    </div>
+  </section>
+  <section aria-labelledby="career">
+    <h2 id="career">Career</h2>
+    <div class="career">
+      <p>Family nurse practitioner in primary care, with a background in emergency, flight and critical care nursing.</p>
+      <ul class="links">
+        <li><a href="https://www.linkedin.com/in/daniel-mcintosh-760352260">LinkedIn profile</a></li>
+      </ul>
     </div>
   </section>
 </main>
