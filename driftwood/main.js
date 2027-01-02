@@ -1,4 +1,4 @@
-import { Composer } from './composer.js'
+import { EXPERIMENTS, piece } from './experiments.js'
 import { Player, openBank } from './player.js'
 
 const AHEAD = 4 // seconds of music worked out in advance, for the picture and for a hidden page
@@ -6,31 +6,31 @@ const LEAD = { near: 1.5, slip: 0.6, times: 3, careful: 60 } // but the notes ar
 const PACE = { full: 0.03, slow: 0.062, behind: 60, heavy: 12, waits: [30, 60, 120, 240, 480], settled: 60 } // the picture: seconds between drawings, usually and when the phone is falling behind; it is behind when the browser offers to draw this seldom (thousandths of a second apart) or one drawing takes this long; and how long it then draws slowly before trying full speed again, longer each time it has to go back
 // Every instrument has a band and a colour of its own. These are where the colours start from: they drift all the time (see DRIFT).
 const COLOURS = { tape: '#e5718f', drum: '#d0694a', tap: '#cfc8bd', bass: '#7d6cf0', cello: '#4fc4b4', piano: '#f0c27a', marimba: '#f0976a', fluteshort: '#eab0d0', clarinetshort: '#d9a0e6', hornshort: '#e6b890', zither: '#e8a0a0', psaltery: '#a8e8c8', breath: '#7fb0e8', harp: '#9fd6a8', kalimba: '#c6dc62', vibes: '#f2e58c', bowed: '#b795f2', clink: '#bfe6f2', strings: '#e88fdc', organ: '#7fdfe6', harmonica: '#a6e07a', bassoonshort: '#d6b36a' }
-const DRIFT = { minutes: 15, arc: 170, every: 0.25, ground: [0.19, 0.042], apart: 150 } // minutes for the palette to go once round the colour wheel; how much of the wheel it covers at any moment, in degrees; seconds between one colour being redrawn and the next; and how light and how strong the dark background is, and how far round the wheel from the middle of the palette
+const DRIFT = { minutes: 7.5, arc: 140, every: 0.25, ground: [0.19, 0.042], apart: 150 } // minutes for the palette to go once round the colour wheel; how much of the wheel it covers at any moment, in degrees; seconds between one colour being redrawn and the next; and how light and how strong the dark background is, and how far round the wheel from the middle of the palette
 const HEIGHTS = { kick: 0, low: 0.08, slap: 0.26, slap2: 0.24, snare: 0.3, rim: 0.34, shakeSlap: 0.86, guiroHit: 0.82, tsk: 0.9, box: 0.3, log: 0.36, conga: 0.4, congaMute: 0.44, slit0: 0.42, slit1: 0.48, slit2: 0.54, slit3: 0.6, bongoLow: 0.52, quinto: 0.58, bongoMute: 0.62, bongoHigh: 0.68, drawer: 0.4, tap: 0.74, wood: 0.8, scrape: 0.84, rub: 0.88, shakeDown: 0.95, shakeUp: 1 } // drums have no notes, so roughly low to high; the everyday things not named sit at 0.76
 const $ = id => document.getElementById(id)
 const Ctx = window.AudioContext || window.webkitAudioContext
 if (navigator.audioSession) navigator.audioSession.type = 'playback' // iPad: treat this as music, not as a page's sound effect
 
-let ctx, bank, wanted = '', coming = [], player, composer, seed, from = 0, waiting, offset = 0, playing = false, timer, filled = 0, careful = 0, slipped = 0
+let ctx, bank, wanted = '', coming = [], player, composer, seed, kind = '', from = 0, waiting, offset = 0, playing = false, timer, filled = 0, careful = 0, slipped = 0
 const newSeed = () => 1000 + Math.floor(Math.random() * 9000)
 
 let label = '', notice = '' // at the bottom: the piece and how far into its music we are, or a message in its place
 function name() {
   const mins = composer ? ' · ' + Math.floor(Math.max(0, ctx.currentTime - offset) / 60) + ' min' : '' // the sound's own clock, so it waits during a pause
-  const now = notice || 'Piece ' + seed + mins
+  const now = notice || (kind ? EXPERIMENTS[kind].title : 'Piece') + ' ' + seed + mins
   if (now !== label) $('name').textContent = label = now
 }
 
 // A piece can be opened part of the way in: #1002-7 on the end of the address is piece 1002 from its 7th minute, and #1002-7-5 from 7.5 minutes
-// (only letters, digits and hyphens are sure to reach a Claude page; #1002@7.5 is understood too).
-const asked = () => { const [, s, m] = location.hash.match(/^#(\d+)(?:[@-](\d+(?:[.-]\d+)?))?$/) ?? []; return { seed: +s || 0, from: Math.min(+(m ?? '').replace('-', '.') || 0, 240) } }
-function ahead(s, minute) { const c = new Composer(s); while (c.time < minute * 60) c.next(); return c } // the music up to there is worked out, unheard, in a moment
-function begin(s, minute = 0, c = ahead(s, minute)) {
+// (only letters, digits and hyphens are sure to reach a Claude page; #1002@7.5 is understood too). An experiment has its name in front: #melt-4821, #melt-4821-3.
+const asked = () => { const [, k = '', s, m] = location.hash.match(/^#(?:([a-z]+)-)?(\d+)(?:[@-](\d+(?:[.-]\d+)?))?$/) ?? []; return { kind: EXPERIMENTS[k] ? k : '', seed: k && !EXPERIMENTS[k] ? 0 : +s || 0, from: Math.min(+(m ?? '').replace('-', '.') || 0, 240) } }
+function ahead(s, minute, k = '') { const c = piece(k, s); while (c.time < minute * 60) c.next(); return c } // the music up to there is worked out, unheard, in a moment
+function begin(s, minute = 0, c = ahead(s, minute, kind), k = kind) {
   if (player) { const old = player.out, t = ctx.currentTime; old.gain.setValueAtTime(old.gain.value, t); old.gain.linearRampToValueAtTime(0, t + 0.6); const p = player; p.close(); setTimeout(() => { for (const x of p.live) x.stop(); old.disconnect() }, 900) }
-  seed = s; from = minute; composer = c; player = new Player(ctx, bank.list); wanted = ''; offset = ctx.currentTime + 0.3 - c.time; newScore()
+  seed = s; kind = k; from = minute; composer = c; player = new Player(ctx, bank.list); wanted = ''; offset = ctx.currentTime + 0.3 - c.time; newScore()
   for (const t of c.loops()) player.tape(t).catch(() => {}) // loops of tape already going round at that point
-  notice = ''; name(); try { history.replaceState(null, '', '#' + seed + (from ? '-' + String(from).replace('.', '-') : '')) } catch {} // keeps the piece number in the address
+  notice = ''; name(); try { history.replaceState(null, '', '#' + (kind && kind + '-') + seed + (from ? '-' + String(from).replace('.', '-') : '')) } catch {} // keeps the piece number in the address
 }
 function tend() { // fetch what the piece needs next, let go of what it has finished with
   const needs = composer.needs(), key = needs.join()
@@ -45,7 +45,7 @@ function fill() {
   if (document.hidden) tidy(ctx.currentTime) // a hidden page isn't drawn, so tidy here too
   if (offset + composer.time < ctx.currentTime) offset = ctx.currentTime + 0.1 - composer.time // after a hold-up, carry on from here
   while (offset + composer.time < ctx.currentTime + AHEAD) {
-    const step = composer.next()
+    const step = composer.next(); if (step.forget) bank.forget()
     for (const t of step.tapes ?? []) player.tape(t).catch(() => {}) // a loop of tape is recorded now, to be heard from the next phrase
     for (const e of step.ends ?? []) { const at = offset + e.at; player.book(e, at, true); for (const x of notes) if (x.loop === e.loop && x.hold && x.at < at && x.at + x.hold > at) x.hold = at - x.at + e.secs }
     for (const n of step.notes) { const at = offset + n.at; player.book(n, at); write(n, at) }
@@ -118,14 +118,15 @@ function newScore() { // the last piece's notes fade away where they are
 }
 function write(n, at) { // a note takes its place in its band: its height by pitch, a dot if short and a streak if held
   if (n.part === 'tape') { const b = band('tape'), hold = n.run ?? 0; b.pitch = 61; b.until = Math.max(b.until, at + hold); return void notes.push({ b, up: n.high, at, hold, loop: n.loop, place: n.step ?? 0, vel: n.vel, colour: 'tape', size: hold ? 0.75 : 0.8, light: hold ? 0.55 : 0.85 }) } // a loop going round is a ribbon; cut up, a dot for each piece
-  const b = band(n.part), q = n.hit ? null : range(n.part, n.voice), up = n.hit ? HEIGHTS[n.hit] ?? 0.76 : between((n.midi - q.low) / (q.high - q.low)), big = n.hit === 'kick' || n.hit === 'low'
+  if (n.lands) at += n.lands // played backwards, it is heard most at its end
+  const b = band(n.part), q = n.hit ? null : range(n.part, n.voice), up = n.hit ? n.height ?? HEIGHTS[n.hit] ?? 0.76 : between((n.midi - q.low) / (q.high - q.low)), big = n.hit === 'kick' || n.hit === 'low'
   if (q) b.pitch = (q.low + q.high) / 2 // the instrument playing this part can change, and its band then moves
-  const hold = n.cut || !n.hold ? 0 : n.hold
+  const hold = n.long ?? (n.cut || !n.hold ? 0 : n.hold)
   b.until = Math.max(b.until, at + hold); notes.push({ b, up, at, hold, place: n.step ?? 0, vel: n.vel, colour: n.hit ? big ? 'drum' : 'tap' : n.part, size: big ? 1.15 : n.hit ? 0.4 : n.cut ? 0.7 : hold ? 0.8 : 1.15 - 0.3 * up, light: big ? 0.6 : n.hit ? 0.55 : hold ? 0.6 : 0.9 })
 }
 function tidy(now) { notes = notes.filter(n => now < n.at + n.hold + line / speed + 1) }
 function arrange(now, gone) { // which bands there are, and where; they glide rather than jump
-  for (const part of [...ALWAYS, ...composer.cast]) { const b = band(part); b.wanted = true; if (b.pitch === undefined && part !== 'perc') { const q = range(part); b.pitch = (q.low + q.high) / 2 } }
+  for (const part of [...(composer.always ?? ALWAYS), ...composer.cast]) { const b = band(part); b.wanted = true; if (b.pitch === undefined && part !== 'perc') { const q = range(part); b.pitch = (q.low + q.high) / 2 } }
   const here = [...bands].filter(([p, b]) => { const stay = b.wanted || now < b.until + line / speed + SCORE.linger; b.wanted = false; if (!stay) bands.delete(p); return stay }).sort(([, a], [, b]) => (a.pitch ?? 0) - (b.pitch ?? 0))
   const top = 14, total = here.reduce((t, [p]) => t + (SHARE[p] ?? 1), 0), ease = 1 - Math.exp(-gone / SCORE.glide); let y = floor
   for (const [part, b] of here) { const tall = (floor - top) * (SHARE[part] ?? 1) / total; if (b.y === undefined) { b.y = y; b.tall = tall } b.y += (y - b.y) * ease; b.tall += (tall - b.tall) * ease; y -= tall }
@@ -179,19 +180,21 @@ function draw() {
 }
 
 $('play').onclick = () => playing ? pause() : play()
-async function go(s, minute = 0, start = true) { // the piece playing carries on until the new one's recordings are here
-  const b = $('fresh'); if (b.disabled) return; b.disabled = true; const c = ahead(s, minute); coming = c.needs()
-  try { await bank.need(coming, p => { b.textContent = Math.round(p * 100) + '%' }); begin(s, minute, c); if (start) play() } catch { notice = 'That piece did not load. Try again.'; setTimeout(() => { notice = '' }, 8000) }
-  coming = []; b.textContent = 'New piece'; b.disabled = false
+async function go(s, minute = 0, start = true, k = '', b = $('fresh')) { // the piece playing carries on until the new one's recordings are here
+  const keys = [$('fresh'), $('lab')]; if (b.disabled) return; for (const x of keys) x.disabled = true; const says = b.textContent, c = ahead(s, minute, k); coming = c.needs()
+  try { await bank.need(coming, p => { b.textContent = Math.round(p * 100) + '%' }); begin(s, minute, c, k); if (start) play() } catch { notice = 'That piece did not load. Try again.'; setTimeout(() => { notice = '' }, 8000) }
+  coming = []; b.textContent = says; for (const x of keys) x.disabled = false
 }
 $('fresh').onclick = () => go(newSeed())
-addEventListener('hashchange', () => { const a = asked(); if (a.seed && (a.seed !== seed || a.from !== from)) go(a.seed, a.from, playing) }) // a piece and minute typed into the address
+let lastLab = ''
+$('lab').onclick = () => { const l = Object.keys(EXPERIMENTS).filter(k => k !== (kind || lastLab)); go(newSeed(), 0, true, lastLab = l[Math.floor(Math.random() * l.length)], $('lab')) } // an experiment, never the same kind twice running
+addEventListener('hashchange', () => { const a = asked(); if (a.seed && (a.seed !== seed || a.from !== from || a.kind !== kind)) go(a.seed, a.from, playing, a.kind) }) // a piece and minute typed into the address
 document.addEventListener('visibilitychange', () => { filled = 0; if (document.hidden) fill(); else if (playing && ctx.state !== 'running') ctx.resume() }) // as the page is hidden, hand over everything worked out so far, before its timer slows
 if ('mediaSession' in navigator) { navigator.mediaSession.setActionHandler('play', play); navigator.mediaSession.setActionHandler('pause', pause); if (window.MediaMetadata) navigator.mediaSession.metadata = new MediaMetadata({ title: 'Driftwood' }) }
 
-ctx = new Ctx({ latencyHint: 'playback' }); { const a = asked(); seed = a.seed || newSeed(); from = a.seed ? a.from : 0 } draw()
+ctx = new Ctx({ latencyHint: 'playback' }); { const a = asked(); seed = a.seed || newSeed(); kind = a.seed ? a.kind : ''; from = a.seed ? a.from : 0 } draw()
 try {
-  bank = await openBank(ctx); waiting = ahead(seed, from); await bank.need(waiting.needs(), p => { $('play').textContent = Math.round(p * 100) + '%' })
-  $('play').disabled = $('fresh').disabled = false; show()
+  bank = await openBank(ctx); waiting = ahead(seed, from, kind); await bank.need(waiting.needs(), p => { $('play').textContent = Math.round(p * 100) + '%' })
+  $('play').disabled = $('fresh').disabled = $('lab').disabled = false; show()
 } catch (e) { $('play').textContent = 'Reload'; $('play').disabled = false; $('play').onclick = () => location.reload(); notice = 'The recordings did not load.' }
 window.listening = { get state() { return { playing, ctx: ctx.state, time: composer?.time, now: ctx.currentTime, offset, live: player?.live.size, missed: player?.missed, late: player?.late, waiting: player?.queue.length, filters: player?.tones.size, lead: lead(), pictures: Math.round(1 / pace), apart: Math.round(apart), cost: +cost.toFixed(1), held: bank?.held(), needs: composer?.needs(), tapes: composer?.tapes.map(L => ({ id: L.id, mode: L.mode, rate: L.rate, ready: !!player?.loops.get(L.id)?.buffer })) } } }
