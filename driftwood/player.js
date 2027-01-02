@@ -103,6 +103,7 @@ export async function openBank(ctx) {
       return Promise.all(names.map(k => got[k].ready))
     },
     keep(names) { for (const k in got) if (!names.includes(k)) { got[k].wanted = false; if (got[k].done) drop(k) } }, // lets go of the rest; notes already sounding keep theirs
+    forget() { for (const k in got) for (const s of list[k]) s.rev = null }, // the backwards copies, which are made again when wanted
     held() { let bytes = 0; for (const k in got) for (const s of list[k]) if (s.buffer) bytes += s.buffer.length * s.buffer.numberOfChannels * 4; return { names: Object.keys(got).sort(), mb: Math.round(bytes / 1e6) } },
   }
 }
@@ -234,10 +235,10 @@ export class Player {
     src.buffer = n.back ? s.rev ??= backwards(ctx, s.buffer) : s.buffer; src.playbackRate.value = rate
     let hz = n.punch ? MIX.drum.bright : MIX[voice].bright * (0.3 + 0.7 * (n.bright ?? 0.21 + 0.79 * n.vel)) // how bright: a soft note is duller
     if (worn) hz *= Math.min(1, WORN.high / hz) ** worn // duller still
-    const v = n.vel * (n.gain ?? 1) * (n.hit ? HIT_VOLUME[n.hit] : 1) * (n.ring ? 1.7 : 1) * (n.cut ? (n.stutter ? (n.hit ? 1.5 : 1.9) : SLICE_VOLUME[voice] ?? 2) : 1) * (1 + (WORN.lift[voice] ?? 0) * worn) * (n.damp ? STOPPED[voice] ?? 1 : 1), full = (s.buffer.duration - s.start) / rate
+    const v = n.vel * (n.gain ?? 1) * (n.hit ? HIT_VOLUME[n.hit] : 1) * (n.ring ? 1.7 : 1) * (n.cut && !n.whole ? (n.stutter ? (n.hit ? 1.5 : 1.9) : SLICE_VOLUME[voice] ?? 2) : 1) * (1 + (WORN.lift[voice] ?? 0) * worn) * (n.damp ? STOPPED[voice] ?? 1 : 1), full = (s.buffer.duration - s.start) / rate / 2 ** (Math.max(0, ...(n.bend ?? []).map(b => b[1])) / 12)
     let from = s.start, begin = when
     if (n.back) { // played backwards for this long, so that it swells up to its sharp front, which lands exactly at the end
-      const have = Math.min(n.cut, (s.buffer.duration - s.start) / rate), end = when + n.cut; begin = end - have; from = s.buffer.duration - s.start - have * rate
+      const have = Math.min(n.cut, (s.buffer.duration - s.start) / rate), end = when + n.cut; begin = end - have; from = Math.max(0, s.buffer.duration - s.start - have * rate)
       amp.gain.setValueAtTime(0, begin); amp.gain.linearRampToValueAtTime(v, begin + 0.01); amp.gain.setValueAtTime(v, end - 0.004); amp.gain.linearRampToValueAtTime(0, end)
     } else if (n.cut) { // a slice, with edges just soft enough not to click
       const room = Math.max(0.05, s.buffer.duration - s.start - n.cut * rate - 0.05); from += (n.from * rate) % room
@@ -250,9 +251,10 @@ export class Player {
       amp.gain.setValueAtTime(v, when); amp.gain.setTargetAtTime(0, when + PUNCH.hold, PUNCH.fade / n.punch)
     } else { amp.gain.setValueAtTime(v, when); if (n.ring) amp.gain.setTargetAtTime(0, when + n.ring * 0.4, n.ring * 0.25); if (n.damp) amp.gain.setTargetAtTime(0, when + n.damp, 0.07) } // quick notes make way for the next
     if (n.duck) { const g = this.body.gain; g.setTargetAtTime(1 - n.duck, Math.max(0, when - 0.006), 0.002); g.setTargetAtTime(1, when + 0.04, PUNCH.dipBack) } // everything else dips under this hit and comes straight back
-    if (n.wobble) { // a slow waver in pitch that grows from nothing and settles again
-      const secs = Math.min(n.hold ? n.hold + 2 : 7, full), c = new Float32Array(Math.max(8, Math.round(secs * 16)))
-      if (secs > 1.5) { for (let i = 0; i < c.length; i++) { const x = i / (c.length - 1); c[i] = rate * 2 ** (n.wobble.cents * Math.sin(2 * Math.PI * n.wobble.hz * x * secs) * Math.min(1, 5 * x, 5 * (1 - x)) / 1200) } src.playbackRate.setValueCurveAtTime(c, when, secs) }
+    if (n.wobble || n.bend) { // a slow waver in pitch that grows from nothing and settles again; or a slide, easing away from one pitch and into the next; or both
+      const secs = Math.min(n.hold ? n.hold + 2 : 7, full), c = new Float32Array(Math.max(8, Math.round(secs * (n.bend ? 40 : 16))))
+      const slid = t => { const B = n.bend; if (!B) return 0; let i = 0; while (i < B.length - 1 && t >= B[i + 1][0]) i++; if (i === B.length - 1) return B[i][1]; const [a, from] = B[i], [b, to] = B[i + 1]; return from + (to - from) * (0.5 - 0.5 * Math.cos(Math.PI * (t - a) / (b - a))) }
+      if (secs > 1.5) { for (let i = 0; i < c.length; i++) { const x = i / (c.length - 1); c[i] = rate * 2 ** (slid(x * secs) / 12 + (n.wobble ? n.wobble.cents * Math.sin(2 * Math.PI * n.wobble.hz * x * secs) * Math.min(1, 5 * x, 5 * (1 - x)) / 1200 : 0)) } src.playbackRate.setValueCurveAtTime(c, when, secs) }
     }
     if (worn) { const thin = ctx.createBiquadFilter(); thin.type = 'highpass'; thin.Q.value = 0.3; thin.frequency.value = WORN.low * worn; src.connect(thin).connect(amp) } else src.connect(amp) // narrower
     const tone = this.tone(strip, n.pan ?? 0, hz); amp.connect(tone); src.start(begin, from)

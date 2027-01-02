@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0b0c13">
 <title>Driftwood</title>
-<meta name="claude:search" content="Endless generated acoustic music for focus. Press Play and recorded acoustic sounds (piano, plucked strings, mallets, bowed strings, flute, clarinet, horn, saxophone, percussion, and everyday objects such as glasses, bells, typewriters and keys) weave short patterns over slowly changing chords. A plain dark page where the music drifts by as a moving score of soft coloured dots, a band for each instrument, lowest at the bottom; and a New piece button. Also: generative music, ambient music player.">
+<meta name="claude:search" content="Endless generated instrumental music. Press Play and recorded acoustic sounds (piano, plucked strings, mallets, bowed strings, flute, clarinet, horn, saxophone, percussion, and everyday objects such as glasses, bells, typewriters and keys) weave short patterns over slowly changing chords, with tape loops, stutters and notes that slide. A plain dark page where the music drifts by as a moving score of soft coloured dots; a New piece button, and an Experiment button for odd pieces. Also: generative music, ambient music player.">
 <style>
   :root { color-scheme: dark; --ink: #dcd8d0; --dim: #8d8b90; --ground: #0b0c13; --key: #ffffff14; }
   * { box-sizing: border-box; }
@@ -19,17 +19,17 @@
   #play:disabled { color: var(--dim); cursor: default; }
   .low { grid-row: 3; align-self: end; display: flex; flex-direction: column; align-items: center; gap: 12px; transition: opacity .3s; }
   .idle .low { opacity: 0; pointer-events: none; transition-duration: 1.5s; } .idle { cursor: none; }
-  .foot { color: var(--dim); font-size: 14px; display: flex; align-items: center; gap: 12px; font-variant-numeric: tabular-nums; }
+  .foot { color: var(--dim); font-size: 14px; display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 12px; font-variant-numeric: tabular-nums; }
   .credit { margin: 0; color: var(--dim); font-size: 12px; text-align: center; max-width: 62ch; text-wrap: balance; }
   @media (max-height: 500px) { .low { flex-direction: row; } .credit { text-align: left; } body { padding-bottom: calc(8px + env(safe-area-inset-bottom)); } }
-  #fresh { padding: 10px 14px; border-radius: 22px; color: var(--ink); min-height: 44px; } #fresh:disabled { opacity: .5; }
+  #fresh, #lab { padding: 10px 14px; border-radius: 22px; color: var(--ink); min-height: 44px; } #fresh:disabled, #lab:disabled { opacity: .5; }
 </style>
 </head>
 <body>
 <canvas id="view" aria-hidden="true"></canvas>
 <button id="play" disabled>Loading</button>
 <div class="low">
-<div class="foot" id="foot"><span id="name"></span><button id="fresh" disabled>New piece</button></div>
+<div class="foot" id="foot"><span id="name"></span><button id="fresh" disabled>New piece</button><button id="lab" disabled>Experiment</button></div>
 <p class="credit">Instruments: VCSL and VSCO 2 Community Edition. Everyday objects: Freesound.</p>
 </div>
 <script type="module" src="main.js"></script>
